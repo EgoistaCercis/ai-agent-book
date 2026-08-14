@@ -77,3 +77,8 @@ ablation_study_results.png
 /chapter6/user-memory-system-evaluation/results/checkpoints/*
 !/chapter6/user-memory-system-evaluation/results/checkpoints/6_11/
 !/chapter6/user-memory-system-evaluation/results/checkpoints/6_11/**
+
+# 运行实验生成的 JSON 结果文件
+results.json
+result_*.json
+comparison_*.json
