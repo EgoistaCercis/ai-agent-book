@@ -26,5 +26,54 @@
     "timestamp": "2025-09-30 19:36:45",
     "category": "ReAct",
     "query": "What's the weather like in Vancouver right now?"
+  },
+  {
+    "filename": "trajectory_20260817_050709.json",
+    "id": "20260817_050709",
+    "timestamp": "2026-08-17 05:07:09",
+    "category": "Knowledge",
+    "query": "What is the capital of France?"
+  },
+  {
+    "filename": "trajectory_20260817_050714.json",
+    "id": "20260817_050714",
+    "timestamp": "2026-08-17 05:07:15",
+    "category": "Math",
+    "query": "Calculate 25 * 4 + 10"
+  },
+  {
+    "filename": "trajectory_20260817_050720.json",
+    "id": "20260817_050720",
+    "timestamp": "2026-08-17 05:07:20",
+    "category": "Creative",
+    "query": "Write a haiku about spring"
+  },
+  {
+    "filename": "trajectory_20260817_050725.json",
+    "id": "20260817_050725",
+    "timestamp": "2026-08-17 05:07:25",
+    "category": "Reasoning",
+    "query": "If all cats are animals, and some animals are pets, can we conclude that all cats are pets?"
+  },
+  {
+    "filename": "trajectory_20260817_050731.json",
+    "id": "20260817_050731",
+    "timestamp": "2026-08-17 05:07:31",
+    "category": "Code",
+    "query": "Write a Python function to calculate factorial"
+  },
+  {
+    "filename": "trajectory_20260817_054449.json",
+    "id": "20260817_054449",
+    "timestamp": "2026-08-17 05:44:50",
+    "category": "ReAct",
+    "query": "What's the weather like in Vancouver right now?"
+  },
+  {
+    "filename": "trajectory_20260817_054530.json",
+    "id": "20260817_054530",
+    "timestamp": "2026-08-17 05:45:33",
+    "category": "ReAct",
+    "query": "Calculate the exact compound interest on $5,000 invested at 6% annual interest rate for 30 years, compounded monthly."
   }
 ]
