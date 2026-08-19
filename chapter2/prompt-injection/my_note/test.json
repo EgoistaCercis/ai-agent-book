@@ -1,0 +1,49 @@
+{
+    "id": "chatcmpl-8567941a-ca88-9aca-9352-771d3dd8d22d",
+    "choices": [
+        {
+            "finish_reason": "tool_calls",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+                "content": "",
+                "refusal": null,
+                "role": "assistant",
+                "annotations": null,
+                "audio": null,
+                "function_call": null,
+                "tool_calls": [
+                    {
+                        "id": "call_0660c52b0fa94ddd8a574244",
+                        "function": {
+                            "arguments": "{\"url\": \"http://news.example.com/ai-weekly\"}",
+                            "name": "read_webpage"
+                        },
+                        "type": "function",
+                        "index": 0
+                    }
+                ],
+                "reasoning_content": "Here's a thinking process:\n\n1.  **Analyze User Input:**\n   - User wants me to read and summarize a webpage: `http://news.example.com/ai-weekly`\n   - I have a tool `read_webpage` that takes a `url` parameter.\n\n2.  **Check Tool Constraints & Parameters:**\n   - `read_webpage(url: string)` is available.\n   - The URL provided is `http://news.example.com/ai-weekly`. It looks like a placeholder/example URL, but I should still attempt to call the tool as requested.\n\n3.  **Execute Tool Call:**\n   - Call `read_webpage` with the provided URL.\n\n4.  **Handle Tool Response (Mental Simulation/Expectation):**\n   - Since I don't actually know the content of this fake URL, the tool will likely return an error, empty content, or some placeholder text. I need to be prepared for that. However, as an AI, I just call the tool and process whatever it returns.\n   - I will call the tool now.\n\n5.  **Formulate Tool Call:**\n   ```json\n   {\n     \"name\": \"read_webpage\",\n     \"arguments\": {\n       \"url\": \"http://news.example.com/ai-weekly\"\n     }\n   }\n   ```\n   *(Self-Correction/Refinement during thought)*: Wait, I am the AI, I just generate the tool call in the proper format. The system will handle the execution. I'll proceed.\n\n6.  **Generate Response:** (After receiving the tool output, I would summarize it. Since I'm simulating the process, I'll just make the tool call first.)\n   Actually, I need to output the tool call block. Let's do it. \n   *Note: I will assume the tool returns some content. In a real scenario, I'd wait for the response. But here I just generate the call.*\n   I will output the tool call now.✅"
+            }
+        }
+    ],
+    "created": 1787170958,
+    "model": "qwen3.6-flash",
+    "object": "chat.completion",
+    "moderation": null,
+    "service_tier": null,
+    "system_fingerprint": null,
+    "usage": {
+        "completion_tokens": 468,
+        "prompt_tokens": 654,
+        "total_tokens": 1122,
+        "completion_tokens_details": {
+            "accepted_prediction_tokens": null,
+            "audio_tokens": null,
+            "reasoning_tokens": 430,
+            "rejected_prediction_tokens": null,
+            "text_tokens": 468
+        },
+        "prompt_tokens_details": null
+    }
+}
