@@ -1,8 +1,10 @@
 """Main FastAPI application for vector similarity search service."""
 
 import time
+import os
 import argparse
 from typing import List, Optional, Dict, Any
+from dotenv import load_dotenv
 from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import FastAPI, HTTPException, Query
@@ -374,7 +376,10 @@ async def list_documents(limit: int = Query(default=10, ge=1, le=100)):
 def main():
     """Main entry point."""
     global config, logger, vec_logger
-    
+
+    # Load environment config (e.g. DENSE_MODEL) from .env, if present.
+    load_dotenv()
+
     # Parse command line arguments
     parser = argparse.ArgumentParser(description="Vector Similarity Search Service")
     parser.add_argument(
@@ -410,12 +415,15 @@ def main():
     args = parser.parse_args()
     
     # Create configuration
+    # model_name reads the DENSE_MODEL env var so environment-specific model
+    # paths (e.g. a local bge-m3-local dir) live outside the source code.
     config = ServiceConfig(
         index_type=IndexType(args.index_type),
         host=args.host,
         port=args.port,
         debug=args.debug,
-        show_embeddings=args.show_embeddings
+        show_embeddings=args.show_embeddings,
+        model_name=os.getenv("DENSE_MODEL", "BAAI/bge-m3")
     )
     
     # Setup logging
