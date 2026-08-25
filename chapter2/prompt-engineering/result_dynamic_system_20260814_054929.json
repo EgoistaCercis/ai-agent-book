@@ -1,0 +1,202 @@
+{
+  "success": true,
+  "final_answer": "Here is a comprehensive analysis and summary of all projects in `chapter1` and `chapter2`.\n\n---\n\n# Chapter 1 Projects\n\n## 1. `chapter1/context` \u2014 Context-Aware AI Agent with Ablation Studies\n\n### Overview\nThis project implements a **multi-provider, context-aware AI agent** designed to demonstrate how different context components (history, reasoning, tool calls, tool results) affect agent behavior. It accompanies **Experiment 1-1** from the book. The agent is equipped with multiple tools (PDF parsing, currency conversion, calculator, code interpreter) and supports systematic **ablation studies** where individual context components are removed to measure impact.\n\n### Key Python Files\n| File | Purpose |\n|------|---------|\n| `main.py` | CLI entry point with three modes: `interactive`, `single`, and `ablation` |\n| `agent.py` | Core `ContextAwareAgent`, `ToolRegistry`, `AgentTrajectory`, and `ContextMode` enum |\n| `config.py` | Provider resolution, API key management, model configuration |\n| `run_experiment_1_1.py` | Canonical experiment runner for the book\u2019s exact five-arm ablation protocol |\n| `tests/test_agent.py`, `tests/test_code_interpreter.py` | Unit tests for agent behavior and tool safety |\n\n### Key Features\n- **Five Context Modes** (`ContextMode` enum):\n  - `FULL`: Complete agent with all components\n  - `NO_HISTORY`: Lacks historical tool call tracking\n  - `NO_REASONING`: Strips reasoning/thinking process\n  - `NO_TOOL_CALLS`: Removes tool definitions entirely\n  - `NO_TOOL_RESULTS`: Omits tool execution outcomes from context\n- **Multi-Provider Support**: Doubao (ByteDance), SiliconFlow (Qwen), Kimi (Moonshot), DeepSeek, plus OpenRouter fallback\n- **Four Tools**:\n  - `parse_pdf(url)` \u2014 downloads and extracts text from remote or local PDFs\n  - `convert_currency(amount, from, to)` \u2014 live-like conversion with hardcoded exchange rates\n  - `calculate(expression)` \u2014 safe mathematical expression evaluator\n  - `code_interpreter(code)` \u2014 sandboxed Python execution for complex calculations\n- **Ablation Test Suite**: `AblationTestSuite` runs tasks across all modes, measures execution time, iteration counts, tool call counts, and success rates\n- **Credential-Free Evidence**: The agent stores exact API request/response shapes in `api_turns` for reproducible validation without leaking API keys\n\n### Architecture\n- **Agent Loop**: Receives task \u2192 builds context (filtered by mode) \u2192 calls LLM \u2192 parses tool calls \u2192 executes tools \u2192 feeds results back \u2192 repeats until `max_iterations` or final answer\n- **Trajectory Tracking**: `AgentTrajectory` dataclass records reasoning steps, tool calls, and raw API turns\n- **Provider Resolution**: Delegates to a shared `agentbook.providers` package with graceful fallbacks\n\n---\n\n## 2. `chapter1/learning-from-experience` \u2014 RL vs LLM In-Context Learning\n\n### Overview\nThis project compares **traditional tabular Q-learning** with **LLM-based in-context learning**, replicating the core insight from Shunyu Yao\u2019s blog post *\u201cThe Second Half\u201d*. It accompanies **Experiments 7-1 and 7-2**. Agents play a text-based treasure hunt game with hidden mechanics (color-coded locks, weapon effectiveness, crafting, potions) to demonstrate that LLMs generalize through reasoning while RL requires extensive trial-and-error.\n\n### Key Python Files\n| File | Purpose |\n|------|---------|\n| `experiment.py` | Full CLI runner with `both`, `qlearning`, and `llm` modes |\n| `rl_agent.py` | `QLearningAgent` with epsilon-greedy exploration and tabular Q-table |\n| `llm_agent.py` | `LLMAgent` using Moonshot/Kimi K3 (or OpenRouter fallback) with in-context experience memory |\n| `game_environment.py` | `TreasureHuntGame` engine with hidden mechanics |\n| `run_experiment_7_2.py` | Canonical runner for book acceptance (10k RL episodes + 1 LLM attempt) |\n| `demo.py` / `quick_demo.py` | Quick demos showing LLM reasoning transparency |\n| `tests/test_rl_agent_empty_victories.py`, `tests/test_zero_episodes.py` | Edge-case tests for RL robustness |\n\n### Key Features\n- **Treasure Hunt Game** (`TreasureHuntGame`):\n  - 5-room world: entrance, storage, hallway, guard_room, treasure_room\n  - Hidden mechanics: red/blue/golden keys for matching doors; rusty sword vs. silver sword for different guards; crafting recipe (rusty sword + magic crystal \u2192 silver sword)\n  - Stochastic mode adds 3% action failure rate and reward noise\n- **Q-Learning Agent**:\n  - Tabular state hashing based on room, inventory, room items, locked exits, guard status\n  - Configurable hyperparameters: learning rate (\u03b1), discount factor (\u03b3), epsilon decay\n  - Learning curve snapshots at checkpoints showing victory rate climbing from ~0% to ~100% over thousands of episodes\n- **LLM Agent**:\n  - Experience memory (`GameExperience` dataclass) stores state, action, feedback, reward, success\n  - Builds rich prompts with successful/failed pattern summaries\n  - Requires explicit `ACTION:` suffix parsing from model output\n  - Records canonical API evidence (request/response IDs, token usage) for acceptance validation\n- **Comparison Metrics**: sample efficiency, victory rate, training time, Q-table size vs. token count\n\n### Architecture\n- **Game Loop**: `execute_action(action)` returns `(feedback, reward, done)` \u2014 standard RL interface\n- **RL Training**: `train_episode()` performs epsilon-greedy action selection, Q-value updates via Bellman equation, and epsilon decay\n- **LLM Training**: No parameter updates; learning happens purely by appending experiences to the prompt context (in-context learning)\n\n---\n\n## 3. `chapter1/search-codegen` \u2014 GPT-5.6 Sol Deep Research (Responses API)\n\n### Overview\nThis project implements **Experiment 1-3**, a companion for the book\u2019s \u201cDeep Research\u201d experiment using the **OpenAI Responses API** (not Chat Completions). It demonstrates hosted `web_search` + hosted `code_interpreter` with typed tool traces, citations, and intent-clarification continuations. It supports multi-provider acceptance: canonical OpenAI path (`gpt-5.6-sol`) and an equivalent-provider path via Alibaba DashScope (`qwen3.7-plus`).\n\n### Key Python Files\n| File | Purpose |\n|------|---------|\n| `agent.py` | `GPT5NativeAgent` implementing the exact `/v1/responses` protocol with streaming and non-streaming paths |\n| `main.py` | Interactive CLI and single-request runner (`single`, `interactive`, `dry-run` modes) |\n| `config.py` | Backend resolution (`openai`, `dashscope`, `openrouter`) and environment validation |\n| `run_experiment_1_3.py` | Canonical multi-provider acceptance validator |\n| `test_responses_agent.py` | Tests for typed output items, citations, and tool call validation |\n\n### Key Features\n- **Exact Responses API Protocol**:\n  - Sends `{\"type\": \"web_search\", \"search_context_size\": \"medium\"}` and `{\"type\": \"code_interpreter\", \"container\": {...}}`\n  - Parses typed output items: `web_search_call`, `code_interpreter_call`, `message`, `output_text`\n  - Extracts URL citations from both OpenAI-style annotations and DashScope-style source lists\n- **Progressive Clarification**: System prompt enforces a \u201cclarify-first\u201d hard rule \u2014 when user requests are ambiguous (e.g., \u201canalyze Bitcoin\u201d), the model must ask which data source and indicators to use **before** calling any tool. Continuation uses `previous_response_id`.\n- **Streaming Handling**: DashScope requires streaming (non-streaming requests time out after ~60s); the agent consumes SSE events and converges on the `response.completed` object\n- **Honest Acceptance Criteria**: A successful run must contain completed `web_search_call` and `code_interpreter_call` items with clickable citations \u2014 mere claims of using Python are rejected\n- **Multi-Backend**: `openai`, `dashscope` (eligible for acceptance), `openrouter` (diagnostic only)\n\n### Architecture\n- **Request Builder**: `_build_responses_request()` constructs provider-specific payloads (OpenAI uses `reasoning.effort` and `text.verbosity`; DashScope uses `stream: true`)\n- **Streaming Parser**: `_post_responses()` handles both synchronous POST and SSE streaming, normalizing both to the same response shape\n- **Tool Item Extractor**: `_tool_items()` and `_citations()` normalize cross-provider citation formats\n\n---\n\n# Chapter 2 Projects\n\n## 4. `chapter2/agent-skills-ppt` \u2014 Agent Skills PPT Generation\n\n### Overview\nThis project demonstrates **Experiment 2-6**: using **Agent Skills with progressive disclosure** to generate a PowerPoint presentation from an academic paper. The core concept is that an agent can complete complex work by loading domain Skills on demand, rather than stuffing all knowledge into the system prompt at once. It includes both a **legacy isomorphic demo** (offline-capable, for teaching) and a **canonical official reproduction** using the real Anthropic PPTX Skill executed via Claude Code or Kimi Code CLI.\n\n### Key Python Files\n| File | Purpose |\n|------|---------|\n| `demo.py` | Legacy isomorphic demo using OpenAI (`gpt-5.6-luna`) or offline mode with local Skills |\n| `prepare_official_skill.py` | Fetches and verifies the pinned official Anthropic PPTX Skill from GitHub at a specific revision |\n| `run_official_experiment.py` | Canonical runner for the book experiment using Claude Code or Kimi Code CLI runtime |\n| `skills/pptx/scripts/generate_pptx.py` | Bundled python-pptx script that builds a real `.pptx` from a JSON outline |\n| `tests/test_dispatch.py`, `tests/test_generate_pptx_null_bullets.py` | Offline regressions for tool dispatch safety and PPTX edge cases |\n\n### Key Features\n- **Three-Layer Progressive Disclosure**:\n  - **Layer 1 (Metadata)**: At startup, the agent sees only a thin catalog: Skill `name` + `description` from YAML frontmatter (~hundreds of tokens)\n  - **Layer 2 (Core Flow)**: Agent calls `read_skill(\"pptx\")` to load the full `SKILL.md` (page plan, constraints, script conventions)\n  - **Layer 3 (Details)**: Agent calls `read_skill_file(\"pptx\", \"reference.md\")` or reads script sources for layout/color/implementation details\n  - **Execution**: Agent builds a slide outline JSON, then calls `run_skill_script` \u2192 `generate_pptx.py` \u2192 real `.pptx` file\n- **Legacy Isomorphic Loader** (in `demo.py`):\n  - Scans `skills/` directory, parses YAML frontmatter from `SKILL.md`\n  - Provides three tools: `read_skill`, `read_skill_file`, `run_skill_script`\n  - Runs an agentic loop with OpenAI API (or `--offline` deterministic mode)\n  - Enforces path traversal safety: scripts must be inside `skills/<name>/scripts/`\n- **Canonical Official Reproduction**:\n  - Pins Anthropic\u2019s official Skill repository to exact Git revision `69c0b1a...`\n  - Uses the real *Attention Is All You Need* PDF (arXiv:1706.03762)\n  - Supports both **Claude Code** and **Kimi Code CLI** runtimes (runtime-agnostic acceptance)\n  - Captures raw stream-json event streams as receipts\n  - Validation gates require: 10\u201315 slides, all manuscript sections, byte-identical PDF visuals embedded in deck, thumbnail inspection, and credential-free stream\n- **PPTX Generator** (`generate_pptx.py`):\n  - Builds title slide + content slides using `python-pptx`\n  - Enforces brand colors (deep blue accent `#1F4E79`, near-black text, light background)\n  - Content slides feature a top color bar with white title and bullet points\n\n### Architecture\n- **Skill Catalog**: `scan_skill_catalog()` walks `skills/*/SKILL.md`, extracts YAML frontmatter (`name`, `description`)\n- **System Prompt**: Explicitly instructs the agent not to guess Skill workflows; it must call `read_skill` first\n- **Tool Dispatch**: `dispatch()` validates required arguments and routes to the appropriate layer loader, preventing directory traversal via `resolve()` checks\n- **Official Runner**: Symlinks or mounts the official Skill into the runtime\u2019s skill directory, runs the model against the real PDF, and validates output against `experiment_protocol.json` gates\n\n---\n\n## Summary Comparison\n\n| Project | Chapter | Experiment | Core Concept | LLM Provider(s) | Offline Capable |\n|---------|---------|------------|--------------|-----------------|-----------------|\n| `context` | 1 | 1-1 | Context ablation studies | Doubao, SiliconFlow, Kimi, DeepSeek | No |\n| `learning-from-experience` | 1 | 7-1, 7-2 | RL vs LLM in-context learning | Kimi (or OpenRouter) | Yes (RL only) |\n| `search-codegen` | 1 | 1-3 | Responses API deep research | OpenAI, DashScope, OpenRouter | No |\n| `agent-skills-ppt` | 2 | 2-6 | Progressive disclosure Skills | OpenAI (legacy), Claude/Kimi runtimes (official) | Yes (legacy demo) |\n\nAll four projects share common infrastructure patterns:\n- **Shared provider resolution** via `agentbook.providers` with graceful fallbacks\n- **Credential-free evidence collection** for reproducible acceptance\n- **Fail-closed validation** \u2014 experiments only pass when explicit tool receipts are present, not when models merely claim to have used tools",
+  "iterations": 7,
+  "tool_calls": [
+    {
+      "name": "find",
+      "arguments": {
+        "pattern": "*",
+        "directory": "chapter1"
+      },
+      "timestamp": 1786657683.7277222
+    },
+    {
+      "name": "find",
+      "arguments": {
+        "pattern": "*",
+        "directory": "chapter2"
+      },
+      "timestamp": 1786657685.359236
+    },
+    {
+      "name": "find",
+      "arguments": {
+        "pattern": "*.py",
+        "directory": "chapter1/context"
+      },
+      "timestamp": 1786657689.4357247
+    },
+    {
+      "name": "find",
+      "arguments": {
+        "pattern": "*.py",
+        "directory": "chapter1/learning-from-experience"
+      },
+      "timestamp": 1786657689.4820118
+    },
+    {
+      "name": "find",
+      "arguments": {
+        "pattern": "*.py",
+        "directory": "chapter1/search-codegen"
+      },
+      "timestamp": 1786657689.5337656
+    },
+    {
+      "name": "find",
+      "arguments": {
+        "pattern": "*.py",
+        "directory": "chapter2/agent-skills-ppt"
+      },
+      "timestamp": 1786657689.6664832
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter1/context/README.md"
+      },
+      "timestamp": 1786657694.1607833
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter1/context/main.py"
+      },
+      "timestamp": 1786657694.1678822
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter1/context/agent.py"
+      },
+      "timestamp": 1786657694.174691
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter1/context/config.py"
+      },
+      "timestamp": 1786657694.181195
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter1/learning-from-experience/README.md"
+      },
+      "timestamp": 1786657700.1600995
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter1/learning-from-experience/experiment.py"
+      },
+      "timestamp": 1786657700.16697
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter1/learning-from-experience/llm_agent.py"
+      },
+      "timestamp": 1786657700.1739316
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter1/learning-from-experience/rl_agent.py"
+      },
+      "timestamp": 1786657700.1805704
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter1/learning-from-experience/game_environment.py"
+      },
+      "timestamp": 1786657700.1871824
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter1/search-codegen/README.md"
+      },
+      "timestamp": 1786657707.8795402
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter1/search-codegen/main.py"
+      },
+      "timestamp": 1786657707.8857203
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter1/search-codegen/agent.py"
+      },
+      "timestamp": 1786657707.8917873
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter1/search-codegen/config.py"
+      },
+      "timestamp": 1786657707.8978372
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter2/agent-skills-ppt/README.md"
+      },
+      "timestamp": 1786657715.7997642
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter2/agent-skills-ppt/demo.py"
+      },
+      "timestamp": 1786657715.8061633
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter2/agent-skills-ppt/prepare_official_skill.py"
+      },
+      "timestamp": 1786657715.8124168
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter2/agent-skills-ppt/skills/pptx/SKILL.md"
+      },
+      "timestamp": 1786657715.826374
+    },
+    {
+      "name": "read_file",
+      "arguments": {
+        "file_path": "chapter2/agent-skills-ppt/skills/pptx/scripts/generate_pptx.py"
+      },
+      "timestamp": 1786657715.836542
+    }
+  ],
+  "metrics": {
+    "ttft": 2.162569284439087,
+    "ttft_per_iteration": [
+      2.162569284439087,
+      4.025753974914551,
+      4.479190111160278,
+      5.956000328063965,
+      7.671174049377441,
+      7.883388042449951,
+      53.70782780647278
+    ],
+    "total_time": 88.172691822052,
+    "iterations": 7,
+    "tool_calls": 24,
+    "cache_hits": 6,
+    "cache_misses": 0,
+    "prompt_tokens": 150573,
+    "completion_tokens": 4402,
+    "cached_tokens": 1536
+  },
+  "mode": "dynamic_system"
+}

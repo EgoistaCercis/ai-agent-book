@@ -1,0 +1,105 @@
+{
+  "backend": "ollama",
+  "base_url": "http://localhost:11434/v1",
+  "model": "qwen3:0.6b",
+  "results": [
+    {
+      "scenario": "throughput",
+      "repeats": 5,
+      "ttft_mean_s": 0.8842346638441085,
+      "decode_tps_mean": 61.76583224274127,
+      "output_tokens_mean": 256.0,
+      "runs": [
+        {
+          "ttft": 2.978860281407833,
+          "total": 7.160144433379173,
+          "output_tokens": 256.0,
+          "decode_tps": 61.22520993444186
+        },
+        {
+          "ttft": 0.36482851207256317,
+          "total": 4.480635300278664,
+          "output_tokens": 256.0,
+          "decode_tps": 62.19922682803562
+        },
+        {
+          "ttft": 0.3640194311738014,
+          "total": 4.481925755739212,
+          "output_tokens": 256.0,
+          "decode_tps": 62.16751422265958
+        },
+        {
+          "ttft": 0.3413650095462799,
+          "total": 4.506524808704853,
+          "output_tokens": 256.0,
+          "decode_tps": 61.46222770413658
+        },
+        {
+          "ttft": 0.3721000850200653,
+          "total": 4.516172483563423,
+          "output_tokens": 256.0,
+          "decode_tps": 61.77498252443274
+        }
+      ]
+    },
+    {
+      "scenario": "kv-cache",
+      "prefix_tokens_approx": 1024,
+      "repeats": 5,
+      "ttft_hit_mean_s": 0.4210045635700226,
+      "ttft_miss_mean_s": 0.48316303789615633,
+      "speedup": 1.147643231700493,
+      "ttft_hit_s": [
+        0.3597212955355644,
+        0.4338701665401459,
+        0.4370129331946373,
+        0.44166918098926544,
+        0.4327492415904999
+      ],
+      "ttft_miss_s": [
+        0.4697869047522545,
+        0.48100750893354416,
+        0.4960662052035332,
+        0.48883144557476044,
+        0.4801231250166893
+      ]
+    },
+    {
+      "scenario": "batching",
+      "levels": [
+        {
+          "concurrency": 1,
+          "wall_s": 4.304916471242905,
+          "total_output_tokens": 237.0,
+          "aggregate_tps": 55.05333299337489,
+          "per_request_tps": 55.05333299337489,
+          "ttft_mean_s": 0.41735415905714035
+        },
+        {
+          "concurrency": 2,
+          "wall_s": 8.78645247220993,
+          "total_output_tokens": 512.0,
+          "aggregate_tps": 58.271526719045006,
+          "per_request_tps": 29.135763359522503,
+          "ttft_mean_s": 2.48682227358222
+        },
+        {
+          "concurrency": 4,
+          "wall_s": 16.89866951853037,
+          "total_output_tokens": 1024.0,
+          "aggregate_tps": 60.59648653860736,
+          "per_request_tps": 15.14912163465184,
+          "ttft_mean_s": 6.646228417754173
+        },
+        {
+          "concurrency": 8,
+          "wall_s": 33.26502237468958,
+          "total_output_tokens": 2048.0,
+          "aggregate_tps": 61.56616932139104,
+          "per_request_tps": 7.69577116517388,
+          "ttft_mean_s": 14.859057330526412
+        }
+      ]
+    }
+  ]
+}

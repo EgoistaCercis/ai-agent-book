@@ -1,0 +1,88 @@
+{
+  "success": false,
+  "final_answer": null,
+  "iterations": 4,
+  "tool_calls": [
+    {
+      "name": "find",
+      "arguments": {
+        "pattern": "**/*.py",
+        "directory": "chapter1"
+      },
+      "timestamp": 1786657421.5311773
+    },
+    {
+      "name": "find",
+      "arguments": {
+        "pattern": "**/*.py",
+        "directory": "chapter2"
+      },
+      "timestamp": 1786657423.0091794
+    },
+    {
+      "name": "find",
+      "arguments": {
+        "pattern": "*",
+        "directory": "chapter1"
+      },
+      "timestamp": 1786657425.2124166
+    },
+    {
+      "name": "find",
+      "arguments": {
+        "pattern": "*",
+        "directory": "chapter2"
+      },
+      "timestamp": 1786657426.825872
+    },
+    {
+      "name": "find",
+      "arguments": {
+        "pattern": "**/*.py",
+        "directory": "chapter1/context"
+      },
+      "timestamp": 1786657430.6382248
+    },
+    {
+      "name": "find",
+      "arguments": {
+        "pattern": "**/*.py",
+        "directory": "chapter1/learning-from-experience"
+      },
+      "timestamp": 1786657430.6839874
+    },
+    {
+      "name": "find",
+      "arguments": {
+        "pattern": "**/*.py",
+        "directory": "chapter1/search-codegen"
+      },
+      "timestamp": 1786657430.7353325
+    },
+    {
+      "name": "find",
+      "arguments": {
+        "pattern": "**/*.py",
+        "directory": "chapter2/agent-skills-ppt"
+      },
+      "timestamp": 1786657430.8702261
+    }
+  ],
+  "metrics": {
+    "ttft": 2.836606502532959,
+    "ttft_per_iteration": [
+      2.836606502532959,
+      2.022731304168701,
+      3.740339756011963
+    ],
+    "total_time": 14.596616506576538,
+    "iterations": 4,
+    "tool_calls": 8,
+    "cache_hits": 1,
+    "cache_misses": 0,
+    "prompt_tokens": 6043,
+    "completion_tokens": 438,
+    "cached_tokens": 256
+  },
+  "mode": "dynamic_system"
+}
