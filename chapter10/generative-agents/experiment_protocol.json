@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "experiment": "10-7",
+  "experiment": "10-5",
   "title": "Stanford Generative Agents two-day society reproduction and ablations",
   "preregistered_before_arm_execution": true,
   "upstream": {

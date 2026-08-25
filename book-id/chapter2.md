@@ -148,6 +148,8 @@ Kedua panggilan dalam gambar sama-sama merujuk pada **pemanggilan API model**, b
 }
 ```
 
+Daftar `tools` ini adalah metadata tool statis yang sudah didaftarkan developer sejak awal: nama tool, deskripsi, dan schema parameternya tertulis di dalam kode dan tidak ada kaitannya dengan apa yang ditanyakan pengguna kali ini. Baik pengguna menanyakan cuaca di Vancouver maupun meminta Agent memesan tiket pesawat, daftar yang dikirim tetap sama; contoh ini hanya mencantumkan dua tool yang relevan agar request-nya lebih pendek, sedangkan Agent nyata kerap mendeklarasikan puluhan tool sekaligus. **Bukan berarti Agent lebih dulu memecah input pengguna menjadi dua subtugas, “cari waktu” dan “cari cuaca”, lalu menghasilkan deskripsi tool yang sesuai** — pemecahan itu terjadi di sisi model, dan justru berupa `tool_calls` pada response di bawah.
+
 **Model mengembalikan tool call request (bukan balasan akhir):**
 
 ```javascript
@@ -802,7 +804,7 @@ Sebuah kesalahpahaman umum perlu diklarifikasi: “ramah KV Cache” tidak berar
 
 ### Hubungan Antara Skills dan Tool
 
-Dari perspektif pengelolaan context, mekanisme Skills sangat ramah terhadap KV Cache. Jika semua definisi tool kode khusus ditempatkan di dalam system prompt, pertambahan jumlahnya akan menghabiskan banyak token dan mengganggu perhatian model. Sebaliknya, dalam pola Skill + eksekutor umum, jumlah tool tetap sedikit (seperti ditunjukkan pada Bab 5, hanya dibutuhkan tujuh tool inti), sedangkan konten Skill dimuat sesuai kebutuhan melalui mekanisme progressive disclosure di atas tanpa memengaruhi prefix yang telah di-cache. Bab 4 menyajikan perbandingan terperinci dan kerangka pemilihannya, sementara Bab 8 membahas bagaimana Agent yang terus berevolusi menentukan apakah suatu pengalaman perlu ditulis sebagai pengetahuan, instruksi, program, atau parameter model.
+Dari perspektif pengelolaan context, mekanisme Skills sangat ramah terhadap KV Cache. Jika semua definisi tool kode khusus ditempatkan di dalam system prompt, pertambahan jumlahnya akan menghabiskan banyak token dan mengganggu perhatian model. Sebaliknya, dalam pola Skill + eksekutor umum, jumlah tool tetap sedikit (seperti ditunjukkan pada Bab 5, hanya dibutuhkan tujuh tool inti), sedangkan konten Skill dimuat sesuai kebutuhan melalui mekanisme progressive disclosure di atas tanpa memengaruhi prefix yang telah di-cache. Bab 4 menyajikan perbandingan terperinci dan kerangka pemilihannya, sementara Bab 9 membahas bagaimana Agent yang terus berevolusi menentukan apakah suatu pengalaman perlu ditulis sebagai pengetahuan, instruksi, program, atau parameter model.
 
 > **Eksperimen 2-6 ★★: Hasilkan Presentasi dari Paper Menggunakan Agent Skills**
 >
@@ -818,6 +820,14 @@ Dari perspektif pengelolaan context, mekanisme Skills sangat ramah terhadap KV C
 >
 > **Kriteria Penerimaan**: PowerPoint yang dihasilkan mencakup konten utama paper (halaman judul, latar belakang masalah, tinjauan metode, hasil utama, kesimpulan), menyertakan setidaknya 3 gambar yang diekstrak dari paper yang konsisten dengan deskripsi teks, dan memiliki format yang benar yang terbuka dengan baik di PowerPoint atau perangkat lunak yang kompatibel.
 >
+
+> **Eksperimen 2-7 ★★: Membuat Skill Menulis "Bebas Rasa AI" dari Contoh Tulisan Pribadi**
+>
+> **Tujuan Eksperimen**: menghasilkan sebuah Skill menulis yang dapat dimuat dan diperiksa dari sedikit contoh tulisan manusia, lalu mengamati apakah Skill itu mampu mereproduksi preferensi ekspresi utama penulis pada artikel baru.
+>
+> **Deskripsi Eksperimen**: siapkan tiga sampai lima artikel orisinal, lalu biarkan runtime yang mendukung Agent Skills menghasilkan `SKILL.md` versi pertama; pilih topik baru dan susun draf artikel, setelah penulis menyuntingnya secara manual, bandingkan sebelum/sesudah dan tuliskan kembali pola yang stabil ke dalam Skill. Kriteria penerimaan hanya menuntut Skill memiliki kondisi pemicu yang jelas, tiga sampai lima prinsip beserta contoh, cakupan, dan pengecualian — tanpa menjadikan satu penilaian subjektif sebagai aturan umum.
+>
+> **Apa yang Ditunjukkan Eksperimen Ini**: nilai sebuah Skill terletak pada mengeksternalkan pengalaman pribadi menjadi instruksi yang dimuat sesuai kebutuhan. Versi pertama yang singkat, mudah dibaca, dan lolos uji tugas nyata adalah titik awal iterasi yang lebih baik daripada mendaftar puluhan aturan sejak awal.
 
 ## Agent Status Bar: Mengelola Trajectories dengan Informasi Meta
 
@@ -850,7 +860,7 @@ Dalam skenario context yang panjang, sumber daya atensi model itu terbatas. Seir
 
 Agent Status Bar memecahkan masalah ini dengan sengaja menempatkan informasi meta kunci dalam format terstruktur di bagian akhir context. Karena informasi ini dekat dengan token yang akan segera dihasilkan model, ia lebih mungkin untuk menerima atensi. Ini adalah bentuk pengendalian atensi (attention steering) melalui penempatan.
 
-> **Eksperimen 2-7 ★★: Memverifikasi Efek Agent Status Bar via Visualisasi Atensi (Attention Visualization)**
+> **Eksperimen 2-8 ★★: Memverifikasi Efek Agent Status Bar via Visualisasi Atensi (Attention Visualization)**
 >
 > Berdasarkan proyek `attention_visualization`, kami merancang eksperimen terkontrol di mana Agent customer service menangani permintaan pengembalian dana. Agent tersebut telah menelepon Xfinity sebanyak 3 kali, diselingi dengan pencarian web. Pengguna bertanya: "Bisakah kamu menelepon mereka lagi untuk menindaklanjutinya?"
 >
@@ -869,26 +879,13 @@ Agent Status Bar memecahkan masalah ini dengan sengaja menempatkan informasi met
 > Atensi sangat terkonsentrasi pada informasi status bar. Proses penalaran secara langsung menggunakan informasi yang sudah disuling, tidak lagi menghitung statistik dari data mentah. Untuk model kecil seperti Qwen3-0.6B, Kelompok Kontrol A sering kali melanggar batasan dan terus menelepon, sementara Kelompok Kontrol B secara konsisten mematuhi batasan tersebut.
 >
 
-Eksperimen 2-7 adalah demonstrasi kualitatif kecil yang memberi intuisi. Untuk mengukur seberapa berguna pendekatan “hitung lebih dahulu, lalu lihat langsung” ini dan di mana batasnya, penulis dan kolaborator memakai benchmark khusus[^ch2-7] (pendekatan ini bernama **Context Distillation**; Agent Status Bar adalah bentuknya yang paling umum). Kesimpulan:
+Eksperimen menunjukkan[^ch2-8] bahwa memberi model **status bar yang sudah dihitung sebelumnya** dapat membuat **akurasi model terbuka yang lebih kecil mendekati model besar frontier**. Selain itu, **status bar dapat sangat meningkatkan efisiensi penalaran model**, menurunkan token penalaran, latensi, dan biaya setiap iterasi Agent sekitar satu orde magnitudo. Tanpa status bar, kebutuhan penalaran setiap kueri **terus bertambah** seiring memanjangnya context; dengan status bar, kebutuhannya menjadi **nyaris konstan**.
 
-- Dengan **status bar yang telah dihitung**, **model yang lemah memulihkan akurasinya**. Model-model terlemah meningkat 40 hingga 54 poin persentase, dan pada tugas ini model lokal 2B bahkan menyamai model frontier tanpa status bar.
-- **Model kuat sudah menjawab dengan benar; yang dihemat adalah efisiensi.** Status bar yang sama menurunkan penalaran, latensi, dan biaya per kueri kira-kira satu orde besaran (memangkas 80–90% atau lebih token penalaran).
-- Perubahan paling mendasar adalah: tanpa status bar, penalaran per kueri **terus bertambah** saat context memanjang; dengan status bar, jumlahnya menjadi **hampir konstan**. Sepanjang apa pun context, model hanya perlu “melirik” beberapa kotak status.
-
-
-Namun, prakomputasi yang dilakukan dengan benar dan salah memberikan hasil yang sangat berbeda. Tiga pelajaran:
-
-**1. Pelihara status bar dengan kode, bukan dengan LLM.** Mungkin tampak natural untuk meminta LLM lain untuk membaca riwayat dan meringkas status bar, tetapi eksperimen menemukan bahwa kinerjanya sangat buruk. Fungsi ekspresi reguler 20 baris mencapai tingkat akurasi ground-truth, sedangkan model frontier yang memproses riwayat lengkap dalam satu batch justru menghasilkan banyak entri salah dan mengurangi akurasi hilir di bawah batas acuan (baseline) tanpa status bar. Meminta LLM untuk meringkas riwayat yang panjang dalam satu langkah semata memindahkan masalah asli dari pemindaian context ke tempat lain. Alternatif yang layak adalah **menggunakan kode sebisa mungkin**; jika LLM diperlukan, minta ia untuk **mengekstrak item satu per satu lalu menggabungkannya dengan kode, alih-alih meringkas seluruh riwayat dalam satu proses**.
-
-**2. Jangan hapus context asli.** Status bar adalah **proyeksi lossy** dari context asli: ia hanya menghitung dimensi yang Anda perkirakan akan ditanyakan. Jika status bar sudah cukup untuk tugas seperti penghitungan dan pelacakan state, Anda dapat menghapus catatan asli dan menyimpan status bar saja untuk menghemat banyak token; tetapi jika pertanyaan menyentuh dimensi yang tidak dihitung status bar, akurasi dengan status bar saja akan runtuh.
-
-**3. Pantau akurasi status bar sebagai metrik produksi utama.** Eksperimen menemukan bahwa **model hampir selalu memercayai status bar**: jika tertulis “dipanggil 3 kali”, model menerimanya sebagai tiga kali tanpa memeriksa atau menghitung ulang. Inilah alasan status bar efektif, tetapi kesalahan di dalamnya juga akan diteruskan **apa adanya** ke jawaban akhir. Karena itu, risiko **peracunan status bar** yang disebutkan sebelumnya perlu ditanggapi serius.
-
-[^ch2-7]: Li, Bojie dan Noah Shi. *Distill, Don't Retrieve: Inference-Time Context Distillation for LLM Agent Reasoning.* 2026. https://01.me/research/context-distillation
+[^ch2-8]: Li, Bojie dan Noah Shi. *Distill, Don't Retrieve: Inference-Time Context Distillation for LLM Agent Reasoning.* 2026. https://01.me/research/context-distillation
 
 ### Komposisi Agent Status Bar
 
-Berdasarkan dasar teori di atas, Agent Status Bar menyertakan tipe-tipe informasi berikut:
+Agent Status Bar menyertakan tipe-tipe informasi berikut:
 
 **Perencanaan Tugas (Task Planning)**: Ketika Agent menangani tugas multi-langkah yang kompleks, trajectory-nya bisa menjadi sangat panjang. Agent cenderung terlalu fokus pada sub-tugas lokal saat ini, melupakan permintaan awal pengguna, batasan inti, dan pekerjaan selanjutnya. Menempatkan daftar TODO yang memecah tugas menjadi langkah-langkah jelas pada bagian akhir trajectory akan secara terus-menerus mengingatkan model mengenai progres saat ini dan tujuan di masa depan, membantu menyelaraskan tindakannya dengan rencana keseluruhan.
 
@@ -943,7 +940,7 @@ Pilihan bergantung pada panjang trajectory, ukuran status, panjang akhiran yang 
 
 Model perkiraan dapat menunjukkan titik impas. Misalkan setiap status berisi $S$ token, sebanyak $R$ token ditambahkan di antara pembaruan, jumlah pembaruan yang diperkirakan adalah $N$, dan biaya input cache adalah $\alpha$ kali biaya input biasa. Dengan mengabaikan biaya yang sama pada kedua pendekatan, $C_{\text{ganti}} \approx (N-1)(1-\alpha)R$ dan $C_{\text{tambah}} \approx \alpha S N(N-1)/2$. Jadi, pilih Implementasi 2 ketika $\alpha SN/2 < (1-\alpha)R$; jika tidak, pilih Implementasi 1. Perkiraan ini tidak mencakup penggunaan context dan ambiguitas akibat status usang, sehingga pilihan akhir juga harus mempertimbangkan tarif cache penyedia dan tingkat hit yang terukur.
 
-> **Eksperimen 2-8 ★★: Beberapa Teknik Agent Status Bar yang Berguna**
+> **Eksperimen 2-9 ★★: Beberapa Teknik Agent Status Bar yang Berguna**
 >
 > Kerangka kerja eksperimental `agent-status-bar` mengimplementasikan lima teknik status bar, yang masing-masing dapat diaktifkan atau dinonaktifkan secara independen:
 >
@@ -964,13 +961,21 @@ Model perkiraan dapat menunjukkan titik impas. Misalkan setiap status berisi $S$
 
 Teknik Agent Status Bar memiliki satu keunggulan praktis: semua metainformasi muncul di dalam context dalam bentuk yang dapat dibaca manusia, sehingga developer dapat memeriksa kapan saja informasi apa yang diterima Agent dan keputusan apa yang dibuatnya. Yang lebih penting, teknik ini tidak invasif terhadap model—tidak memerlukan fine-tuning dan dapat langsung digunakan pada model bahasa apa pun.
 
+Pemeliharaan status bar perlu memperhatikan dua hal:
+
+1. **Sebisa mungkin, pelihara status bar dengan kode. Jika LLM benar-benar diperlukan, ekstrak butir satu per satu lalu rangkum dengan kode; jangan pernah memintanya menghitung secara batch sekaligus**. Eksperimen menemukan bahwa **model hampir selalu memercayai status bar tanpa syarat**: tulis “3 panggilan telah dilakukan,” dan model akan menerimanya tanpa menghitung ulang. LLM memang mudah keliru saat menghitung, sehingga risiko **status-bar poisoning** yang disebut sebelumnya juga perlu ditanggapi serius.
+
+2. **Jangan hapus context asli**. Status bar adalah **proyeksi lossy** dari context asli: ia hanya menghitung lebih dulu dimensi yang Anda perkirakan akan ditanyakan. Jika status bar sudah cukup—seperti untuk menghitung dan melacak keadaan—rekaman mentah dapat dihapus untuk menghemat banyak token. Namun, bila satu saja pertanyaan berada di luar dimensi tersebut, akurasi akan anjlok jika hanya status bar yang tersisa.
+
+Agent Status Bar adalah salah satu teknik **kompresi context** (Context Compression). Bagian berikut memperkenalkan teknik kompresi context lainnya.
+
 ## Strategi Kompresi Context
 
 Bagian-bagian sebelumnya membahas apa yang perlu disertakan dalam context: prompt engineering menentukan apa yang ditulis, Skills menentukan apa yang dimuat sesuai kebutuhan, dan Agent Status Bar menentukan informasi meta yang diinjeksi. Namun, seiring bertambahnya putaran interaksi, context terus mengembang. Bagian ini beralih ke persoalan sebaliknya: **bagaimana mengurangi konten dalam context**—kapan dan bagaimana melakukan kompresi, serta mengapa kompresi dapat berguna bahkan sebelum context window penuh.
 
 ### Mengapa Kompresi Diperlukan: Bukan Semata Isu Kepanjangan
 
-Kompresi context dipicu oleh dua motivasi tersendiri. Mengerti keduanya sangatlah krusial untuk merancang strategi kompresi yang efektif.
+Kompresi context dipicu oleh tiga motivasi tersendiri. Memahami ketiganya sangatlah krusial untuk merancang strategi kompresi yang efektif.
 
 **Pertama, mengatasi batas panjang dan biaya.** Context window memiliki kapasitas terbatas (misalnya, 128K token), sedangkan hasil pemanggilan tool sering mencapai puluhan ribu karakter. Beberapa putaran interaksi saja dapat memenuhi jendela tersebut dan menghentikan tugas sebelum selesai. Semakin banyak token juga berarti biaya API yang lebih tinggi dan latensi inferensi yang meningkat tajam.
 
@@ -979,6 +984,10 @@ Kompresi context dipicu oleh dua motivasi tersendiri. Mengerti keduanya sangatla
 Pertimbangkan contoh konkret: saat mengerjakan tugas kompleks, sebuah Agent mengumpulkan informasi tentang suatu topik melalui sepuluh pencarian web. Hasil pencarian mentah tersebut tersebar di seluruh context—hasil putaran kedua berada dekat bagian awal, sedangkan hasil putaran kesembilan berada dekat bagian akhir. Ketika Agent harus mengambil keputusan akhir berdasarkan seluruh informasi itu, ia perlu menemukan kembali potongan-potongan relevan yang tersebar di antara puluhan ribu token. Perhatiannya menjadi terpencar dan informasi penting mudah terlewat.
 
 Namun, setelah pencarian kesepuluh, satu panggilan LLM dapat menghasilkan ringkasan terstruktur dari informasi yang terkumpul: "Yang diketahui saat ini: A adalah..., B adalah..., sedangkan informasi tentang C masih belum tersedia." Model kemudian dapat menggunakan representasi pengetahuan yang telah dirapikan ini dalam penalaran berikutnya tanpa harus mengekstraknya kembali dari data mentah.
+
+**Ketiga, meredakan kecemasan context (Context Anxiety) pada model**[^ch2-7]. Ketika model menganggap context window akan segera habis, model dapat mulai menuntaskan pekerjaan sebelum tugas selesai. Melakukan kompresi context jauh sebelum jendela mendekati batasnya dapat meningkatkan kualitas keputusan model.
+
+[^ch2-7]: Prithvi Rajasekaran, [“Harness design for long-running application development”](https://www.anthropic.com/engineering/harness-design-long-running-apps), Anthropic Engineering, 2026.
 
 
 ### Mekanisme Internal In-Context Learning: Retrieval, Bukan Penalaran
@@ -1005,7 +1014,7 @@ Context rot berbeda dari context overflow atau kehabisan ruang jendela. Overflow
 
 Ini mengungkap prinsip perancangan kompresi context: alih-alih mengharapkan model untuk belajar secara otomatis dari context yang panjang, kita harus menyuling (distill) pengetahuan tersebut secara eksplisit. Walaupun hal ini memerlukan komputasi tambahan untuk perangkuman, itu menghasilkan representasi yang padat informasi dan ringkas (compact). **Jangan buat model menelusuri secara pasif lautan materi mentah; sebaliknya berikan pengetahuan terstruktur yang telah diolah (refined).**
 
-Dari perspektif ini, in-context learning lebih seperti mekanisme adaptasi cepat ketimbang pembelajaran sejati. Ia memungkinkan model menyesuaikan perilakunya dengan cepat selama inference agar cocok dengan tugas tertentu, tetapi penyesuaian ini bersifat sementara dan dangkal, hilang setelah sesi tersebut berakhir. Penelitian teoretis terbaru[^ch2-6] mendukung penilaian ini: ketika model melihat contoh di dalam context, perilakunya seperti telah "disesuaikan sementara (temporarily customized)"—tanpa mengubah parameter model, tetapi dengan efek yang mirip dengan sesi pelatihan khusus yang kecil. Ini menjelaskan mengapa contoh few-shot di bagian prompt engineering dapat meningkatkan kualitas output secara signifikan, dan juga mengapa peningkatan ini tidak berakumulasi lintas-sesi—ini secara mendasar berbeda dengan pelatihan parameter sejati.
+Dari perspektif ini, in-context learning memungkinkan model menyesuaikan perilakunya dengan cepat selama inference agar cocok dengan tugas tertentu, tetapi penyesuaian ini bersifat sementara dan dangkal, hilang setelah sesi tersebut berakhir. Penelitian teoretis terbaru[^ch2-6] mendukung penilaian ini: ketika model melihat contoh di dalam context, perilakunya seperti telah "disesuaikan sementara (temporarily customized)"—tanpa mengubah parameter model, tetapi dengan efek yang mirip dengan sesi pelatihan khusus yang kecil. Ini menjelaskan mengapa contoh few-shot di bagian prompt engineering dapat meningkatkan kualitas output secara signifikan, dan juga mengapa peningkatan ini tidak berakumulasi lintas-sesi.
 
 [^ch2-6]: Benoit Dherin et al., "Learning without training", 2025.
 
@@ -1021,7 +1030,7 @@ Kuncinya adalah memahami **waktu dan lokasi** kompresi. Kompresi tidak memodifik
 
 ![Gambar 2-16: Perbandingan Strategi Kompresi Context](images/fig2-16.svg)
 
-> **Eksperimen 2-9 ★★★: Perbandingan Strategi Kompresi Context**
+> **Eksperimen 2-10 ★★★: Perbandingan Strategi Kompresi Context**
 >
 > Kami merancang tugas riset untuk mengidentifikasi dan melacak status pekerjaan para pendiri OpenAI. Tugas ini memerlukan agregasi informasi multi-langkah, panjang hasil pencariannya sangat bervariasi (dari beberapa ribu hingga lebih dari seratus ribu karakter), dan kriteria keberhasilannya jelas. Dengan Kimi K3—model penalaran yang memiliki context native sekitar satu juta token, tetapi sengaja dibatasi pada 128K token dalam eksperimen ini—kami menerapkan enam strategi:
 >
@@ -1029,14 +1038,14 @@ Kuncinya adalah memahami **waktu dan lokasi** kompresi. Kompresi tidak memodifik
 >
 > **Strategi 2 dan 3: Kompresi yang Tidak Sadar Tugas** — *Individual Summarization* membuat ringkasan 2–3 paragraf untuk setiap hasil pencarian secara terpisah, dengan rasio kompresi 10,9% (dalam buku ini, rasio kompresi berarti “ukuran setelah kompresi / ukuran asli”; angka yang lebih kecil berarti kompresi lebih agresif). Strategi ini menyelesaikan tugas, tetapi memerlukan 12 iterasi dan 276.608 token. Masalah utamanya adalah fragmentasi informasi—beberapa halaman berulang kali menjelaskan peristiwa yang sama dan membuang ruang context. *Combined Summarization* menggabungkan seluruh hasil menjadi satu ringkasan lengkap dengan rasio kompresi 4,3%, memerlukan 10 iterasi dan 93.449 token. Namun, input yang sangat panjang harus dipotong dan berisiko menghilangkan informasi di bagian akhir. Kelemahan keduanya adalah tidak memahami semantik sehingga tidak dapat membedakan relevansi informasi.
 >
-> **Strategi 4: Kompresi Sadar Context** — Inovasi intinya adalah memasukkan tujuan kueri saat ini dan informasi yang sudah terkumpul ke dalam proses kompresi. Prompt kompresi memuat “Given the search query: {query}” dan “Current context: {context}” untuk mengarahkan model membuat ringkasan yang terfokus. Hasilnya hanya memerlukan 7 iterasi dan 40.157 token, dengan rasio kompresi keseluruhan sekitar 3,0%. Dalam satu kasus, 147.877 karakter dipadatkan menjadi 1.963 karakter (sekitar 1,3%) sambil tetap mempertahankan informasi penting seperti nama pendiri dan perubahan jabatan. Pencarian berikutnya dapat mengekstraksi perubahan jabatan dan perusahaan baru sambil menyaring latar belakang historis serta konten duplikat. Keberhasilan ini didasarkan pada satu wawasan: dalam tugas multi-langkah, kepadatan dan jenis informasi yang dibutuhkan berubah menurut tahap—tahap awal membutuhkan pengumpulan luas, tahap tengah membutuhkan verifikasi fakta yang presisi, dan tahap akhir membutuhkan sintesis menyeluruh. Kompresi sadar context memaksimalkan nilai informasi dengan menyesuaikan fokusnya secara dinamis.
+> **Strategi 4: Kompresi Sadar Context** — Inovasi intinya adalah memasukkan tujuan kueri saat ini dan informasi yang sudah terkumpul ke dalam proses kompresi. Prompt kompresi memuat “Given the search query: {query}” dan “Current context: {context}” untuk mengarahkan model membuat ringkasan yang terfokus. Hasilnya hanya memerlukan 7 iterasi dan 40.157 token, dengan rasio kompresi keseluruhan sekitar 3,0%. Dalam satu kasus, sekitar 150 ribu karakter dipadatkan menjadi 2 ribu sambil tetap mempertahankan informasi penting yang dibutuhkan tugas berikutnya, seperti nama pendiri dan perubahan jabatan.
 >
-> **Strategi 5: Kompresi Sadar Context dengan Sitasi** — Strategi ini menambahkan asal-usul informasi ke dalam kompresi cerdas; setiap fakta disertai penanda sitasi URL sumber. Penggunaan token meningkat menjadi 222.992 dengan rasio kompresi 4,1%, tetapi sitasi memungkinkan verifikasi. Pendekatan ini menggabungkan kompresi semantik lossy dengan pengindeksan lossless: meskipun kontennya dipadatkan, tautan sumber yang dipertahankan memungkinkan sistem kembali ke materi asli.
+> **Strategi 5: Kompresi Sadar Context dengan Sitasi** — Strategi ini menambahkan asal-usul informasi ke dalam kompresi cerdas; setiap fakta disertai penanda sitasi URL sumber. Konten dipadatkan secara semantik (lossy), tetapi tautan sumber yang dipertahankan menjadi indeks lossless yang secara teori memungkinkan sistem kembali ke informasi asli kapan saja.
 >
 > **Strategi 6: Adaptive Windowing** — Wawasan utamanya adalah bahwa pada awal tugas, ruang context masih longgar sehingga kompresi tidak perlu dilakukan terburu-buru. Mekanisme kompresi baru aktif ketika kapasitas mendekati batas, sehingga integritas informasi asli dipertahankan selama mungkin. Implementasinya mencakup tiga mekanisme:
 >
-> - **Pemicu Ambang Batas**: Memantau penggunaan context secara terus-menerus. Kompresi hanya aktif ketika jumlah token prompt melampaui 80% dari window (102.400 token untuk window 128K).
-> - **Kompresi Batch**: Saat terpicu, seluruh hasil tool yang belum ditandai dikompresi sekaligus. Contohnya, sekitar iterasi keempat, ketika context terdeteksi melampaui ambang 102.400 token (dalam praktiknya terpicu pada sekitar 135.600 token), kesepuluh pesan tool yang belum dikompresi langsung dipadatkan.
+> - **Pemicu Ambang Batas**: Memantau penggunaan context secara terus-menerus dan hanya mengaktifkan kompresi ketika jumlah token prompt melampaui 80% dari window.
+> - **Kompresi Batch**: Saat terpicu, seluruh hasil tool yang belum ditandai dikompresi sekaligus. Contohnya, setelah context terdeteksi melampaui ambang 102.400 token, kesepuluh pesan tool yang belum dikompresi langsung dipadatkan
 > - **Pencegahan Duplikasi**: Menambahkan penanda `[COMPRESSED]` agar konten yang sudah dikompresi tidak diproses kembali.
 >
 > Walaupun total penggunaan token relatif tinggi (174.601), beberapa iterasi awal mempertahankan seluruh informasi asli dan memberikan fleksibilitas maksimum untuk pengumpulan informasi secara luas.
@@ -1055,26 +1064,16 @@ Eksperimen di atas menunjukkan perbedaan kinerja antarstrategi kompresi. Dalam p
 
 ### Prinsip Desain untuk Strategi Kompresi
 
-Kita telah membahas alasan kompresi—membatasi panjang dan meningkatkan penalaran—serta sifat dasar in-context learning sebagai "pencarian (retrieval)". Kita dapat menyimpulkan empat prinsip desain kompresi. Kompresi melayani tugas saat ini; jika riwayat dari berbagai tugas digabungkan secara offline, ini disebut evolusi berkelanjutan (Bab 8).
+Kita telah membahas tiga alasan kompresi—membatasi panjang, meningkatkan penalaran, dan meredakan kecemasan context—serta sifat dasar in-context learning sebagai "pencarian (retrieval)". Kita dapat menyimpulkan empat prinsip desain kompresi. Kompresi melayani tugas saat ini; jika riwayat dari berbagai tugas digabungkan secara offline, ini disebut evolusi berkelanjutan (Bab 9).
 
 - **Distribusi Nilai Informasi Tidak Seragam**: Titik keputusan kunci seperti daftar personil lebih penting daripada detail berita. Detail berita lebih penting daripada noise seperti bar navigasi.
 - **Integritas Semantik**: "Sutskever meninggalkan OpenAI pada Mei 2024" tak boleh disingkat jadi "Sutskever pergi". Waktu dan nama adalah hal mutlak.
 - **Relevansi Tugas**: Konten yang sama butuh kompresi berbeda untuk tugas berbeda, seperti "temukan pendiri" vs "pelajari latar belakang".
 - **Kompresi adalah Pemahaman**: Kompresi butuh pemahaman semantik yang dalam. Kompresi yang baik bisa ditinjau ulang di sesi lain.
 
-### Implikasi untuk Desain Arsitektur Agent
-
-Strategi kompresi context berdampak pada desain sistem Agent. **Kompresi adalah Pemahaman**: modul kompresi butuh pemahaman bahasa setara model utama, membentuk arsitektur panggilan model rekursif. **Strategi Kompresi Terkait Tipe Tugas**: tugas pencarian harus luas, tugas analisis harus dalam, tugas kreatif harus menjaga inspirasi. Agent masa depan harus bisa memilih strategi kompresi secara adaptif.
-
 Kompresi butuh komputasi tambahan lewat panggilan LLM, namun ia menghemat biaya token dan meningkatkan keberhasilan tugas. Eksperimen menunjukkan kompresi context-aware menghemat token hingga lebih dari 75%.
 
-Yang paling rawan hilang dari kompresi adalah **keputusan arsitektur awal, alasan batas (constraints), dan jalur gagal**. LLM suka menghapus informasi yang dianggap bisa dicari lagi. Di sistem tingkat produksi, tetapkan prioritas penyimpanan:
-
-1.  **Keputusan Arsitektur dan Batasan Kunci**: Tidak boleh diringkas.
-2.  **Daftar File Modifikasi dan Catatan Perubahan**: Simpan penuh.
-3.  **Status Verifikasi** (lolos/gagal): Wajib disimpan.
-4.  **TODO Belum Selesai dan Catatan Rollback**: Wajib disimpan.
-5.  **Output Tool**: Boleh dihapus, sisakan status lolos/gagal.
+Hal yang paling mudah hilang saat kompresi adalah keputusan arsitektur awal, alasan di balik batasan, dan jalur yang gagal. Karena itu, **Agent perlu sering menyimpan kemajuannya dalam bentuk dokumen**, bukan menyebarkan semua informasi di sepanjang riwayat eksekusi. Seperti informasi penting perusahaan yang harus didokumentasikan alih-alih disimpan dalam log chat, Agent juga perlu membiasakan diri menulis dan memperbarui dokumentasi. Jika model yang Anda gunakan tidak memiliki kebiasaan tersebut, ingatkan melalui prompt dan skill.
 
 ### Isolasi Konteks Sub-Agent
 

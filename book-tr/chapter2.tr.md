@@ -147,6 +147,8 @@ Gerçek bir Agent senaryosu, tek turlu bir soru-cevaptan çok daha karmaşıktı
 }
 ```
 
+Bu `tools` listesi, geliştiricinin önceden kaydettiği statik araç meta verisidir: araç adları, açıklamalar ve parametre şemaları koda yazılmıştır ve kullanıcının bu seferki sorusuyla ilgisi yoktur. Kullanıcı ister Vancouver'ın hava durumunu sorsun ister Agent'tan uçak bileti almasını istesin, gönderilen liste aynıdır; örnekte yalnızca ilgili iki aracın yer alması isteği kısa tutmak içindir, gerçek bir Agent ise çoğu zaman onlarca aracı aynı anda tanımlar. **Agent, kullanıcı girdisini önce “saati sorgula” ve “hava durumunu sorgula” diye iki alt göreve ayırıp ardından bunlara uygun araç açıklamalarını üretmiş değildir**; bu ayrıştırma modelin tarafında gerçekleşir ve tam olarak aşağıdaki yanıttaki `tool_calls` alanıdır.
+
 **Model bir araç çağrısı isteği döndürür (nihai yanıt değil):**
 
 ```javascript
@@ -798,7 +800,7 @@ Yaygın bir yanlış anlama netleştirilmeli: “KV Cache dostu” “sıfır ma
 
 ### Skills ve Tools Arasındaki İlişki
 
-Context yönetimi açısından Skills mekanizması KV Cache ile son derece uyumludur. Tüm özelleşmiş kod aracı tanımları system prompt'a yerleştirilseydi, sayılarının artması çok fazla token tüketir ve modelin dikkatini dağıtırdı. Skill + genel yürütücü modelinde ise araç sayısı küçük kalır (Bölüm 5'te gösterildiği gibi yalnızca yedi temel araç gerekir); Skill içeriği yukarıda anlatılan kademeli açığa çıkarma mekanizmasıyla ihtiyaç halinde yüklenir ve önbelleğe alınmış ön eki etkilemez. İki biçimin ayrıntılı karşılaştırması ve seçim çerçevesi Bölüm 4'te, sürekli gelişen bir Agent'ın bir deneyimi bilgi, talimat, program veya model parametresi olarak yazıp yazmamaya nasıl karar verdiği ise Bölüm 8'de ele alınır.
+Context yönetimi açısından Skills mekanizması KV Cache ile son derece uyumludur. Tüm özelleşmiş kod aracı tanımları system prompt'a yerleştirilseydi, sayılarının artması çok fazla token tüketir ve modelin dikkatini dağıtırdı. Skill + genel yürütücü modelinde ise araç sayısı küçük kalır (Bölüm 5'te gösterildiği gibi yalnızca yedi temel araç gerekir); Skill içeriği yukarıda anlatılan kademeli açığa çıkarma mekanizmasıyla ihtiyaç halinde yüklenir ve önbelleğe alınmış ön eki etkilemez. İki biçimin ayrıntılı karşılaştırması ve seçim çerçevesi Bölüm 4'te, sürekli gelişen bir Agent'ın bir deneyimi bilgi, talimat, program veya model parametresi olarak yazıp yazmamaya nasıl karar verdiği ise Bölüm 9'de ele alınır.
 
 > **Deney 2-6 ★★: Agent Skills Kullanarak Bir Makaleden Sunum Oluşturma**
 >
@@ -814,6 +816,14 @@ Context yönetimi açısından Skills mekanizması KV Cache ile son derece uyuml
 >
 > **Kabul Kriterleri**: Üretilen PowerPoint, makalenin ana içeriğini kapsar (başlık sayfası, problem arka planı, yöntem genel bakışı, temel sonuçlar, sonuç), makaleden çıkarılan ve metin açıklamalarıyla tutarlı en az 3 şekil içerir ve PowerPoint veya uyumlu yazılımda düzgün açılan doğru biçimlendirmeye sahiptir.
 >
+
+> **Deney 2-7 ★★: Kişisel Örnek Metinlerden "Yapay Zekâ Kokusu Olmayan" Bir Yazma Skill'i Oluşturma**
+>
+> **Deney Amacı**: az sayıda insan eliyle yazılmış örnek metinden yüklenebilir ve denetlenebilir bir yazma Skill'i üretmek ve bunun yeni yazılarda yazarın başlıca anlatım tercihlerini yeniden üretip üretemediğini gözlemlemek.
+>
+> **Deney Açıklaması**: üç ila beş özgün yazı hazırlayın ve Agent Skills destekleyen bir çalışma ortamının `SKILL.md` dosyasının ilk sürümünü üretmesini sağlayın; yeni bir konu seçip taslak yazın, yazar elle düzelttikten sonra before/after karşılaştırması yapıp kararlı örüntüleri Skill'e geri yazın. Kabul için yalnızca Skill'in açık tetikleme koşullarına, örneklerle desteklenmiş üç ila beş ilkeye, bir kapsama ve istisnalara sahip olması aranır; tek bir öznel yargı genel kural hâline getirilmemelidir.
+>
+> **Bu Deney Neyi Gösteriyor**: Skill'in değeri, kişisel deneyimi gerektiğinde yüklenen talimatlara dışsallaştırmasındadır. Kısa, okunabilir ve gerçek bir görevde sınanabilen bir ilk sürüm, en baştan onlarca kural sıralamaktan daha iyi bir yineleme başlangıç noktasıdır.
 
 ## Agent Durum Çubuğu: Meta Bilgiyle Agent Trajectory Yönetimini Güçlendirmek
 
@@ -846,7 +856,7 @@ Ayrıca, uzun context senaryolarında modelin attention kaynakları sınırlıd�
 
 Agent Durum Çubuğu, attention tahsisini açıkça manipüle ederek bu sorunu ele alır. Kilit meta bilgiyi context'in sonuna yapılandırılmış bir formatta yerleştirdiğimizde, bu bilgi modelin üretmek üzere olduğu yeni token'lara mekânsal olarak daha yakın olur, böylece daha yüksek attention ağırlıkları alır—bu bir tür "zorunlu attention yönlendirmesidir".
 
-> **Deney 2-7 ★★: Attention Görselleştirmesi Yoluyla Agent Durum Çubuğunun Etkisini Doğrulamak**
+> **Deney 2-8 ★★: Attention Görselleştirmesi Yoluyla Agent Durum Çubuğunun Etkisini Doğrulamak**
 >
 > `attention_visualization` projesine dayanarak, bir müşteri hizmetleri Agent'ının bir iade talebini ele aldığı kontrollü bir deney tasarladık. Agent, web aramalarıyla iç içe geçmiş biçimde Xfinity'yi zaten 3 kez aradı. Kullanıcı sorar: "Takip için onları tekrar arayabilir misin?"
 >
@@ -865,26 +875,13 @@ Agent Durum Çubuğu, attention tahsisini açıkça manipüle ederek bu sorunu e
 > Attention, durum çubuğu bilgisi üzerinde yoğun biçimde toplanır. Düşünme süreci, artık ham veriden istatistik çıkarmak yerine doğrudan zaten damıtılmış bilgiyi kullanır. Qwen3-0.6B gibi küçük bir model için, Kontrol Grubu A sıklıkla kısıtı ihlal edip aramaya devam ederken, Kontrol Grubu B kısıta istikrarlı biçimde uyar.
 >
 
-Deney 2-7, sezgi sağlayan küçük ölçekli nitel bir gösterimdir. “Önceden hesapla, doğrudan göz at” yaklaşımının ne kadar yararlı olduğunu ve sınırlarını ölçmek için yazar ve iş birlikçileri özel bir benchmark kullandı[^ch2-7] (bu yaklaşımın ortak adı **Context Distillation**'dır; Agent Durum Çubuğu onun en gündelik biçimidir). Sonuçlar:
+Deneyler[^ch2-8], modele **önceden hesaplanmış bir durum çubuğu** vermenin **daha küçük açık modellerin doğruluğunu öncü büyük modellere yaklaştırabildiğini** gösteriyor. Ayrıca **durum çubuğu modelin düşünme verimliliğini büyük ölçüde artırabilir**; her Agent yinelemesinin düşünme token'larını, gecikmesini ve maliyetini yaklaşık bir büyüklük mertebesi azaltır. Durum çubuğu olmadan her sorgunun düşünme miktarı context uzadıkça **sürekli artar**; durum çubuğuyla **neredeyse sabit** hale gelir.
 
-- Modele **önceden hesaplanmış bir durum çubuğu** verildiğinde, **zayıf modeller doğruluğu geri kazanır**. En zayıf modeller 40–54 yüzde puanı iyileşti; yerel bir 2B model bu görevlerde durum çubuğu olmayan öncü bir modele yetişti.
-- **Güçlü modeller zaten doğru yanıt verir; kazançları verimliliktir.** Aynı durum çubuğu sorgu başına düşünme miktarını, gecikmeyi ve maliyeti yaklaşık bir büyüklük mertebesi azaltır (düşünme token'larını %80–90 veya daha fazla düşürür).
-- En temel değişiklik şudur: durum çubuğu olmadan sorgu başına düşünme miktarı context uzadıkça **sürekli büyür**; durum çubuğuyla **neredeyse sabit** kalır. Context ne kadar uzarsa uzasın, model yalnızca birkaç durum alanına “göz atar”.
-
-
-Ancak önceden hesaplamayı doğru ve yanlış yapmak arasında büyük fark vardır. Üç ders:
-
-**1. Durum çubuğunu kodla koruyun, büyük bir modelle değil.** Doğal bir düşünce şudur: "O zaman geçmişi okuyup benim için durum çubuğunu özetlemesi için başka bir LLM kullanırım"—sonuç tam tersidir. Deneyde, 20 satırlık bir regex fonksiyonu "ground truth" düzeyinde doğruluk elde ederken, öncü bir modelin tüm geçmişi **toplu olarak okuyup** istatistikleri çıktı vermesi çoğu girdiyi yanlış aldı, alt akış doğruluğunu hiç durum çubuğu kullanmamaktan bile daha düşük düşürdü. Nedeni anlaşılması zor değil: bir LLM'den uzun bir geçmişi toplu olarak özetlemesini istemek, "tüm context'i tarama" orijinal sorununu başka bir yere taşımaktan başka bir şey değildir, hiçbir şeyi çözmez. Uygulanabilir bir alternatif: **mümkün olduğunda hesaplama için kod kullanın**; kesinlikle bir LLM kullanmanız gerekiyorsa, ona **öğeleri birer birer çıkarttırın, ardından kodla toplayın—asla bir kerede toplu özetlemesine izin vermeyin**.
-
-**2. Orijinal context'i silmeyin.** Durum çubuğu, orijinal context'in **kayıplı bir izdüşümüdür**; yalnızca sorulmasını beklediğiniz boyutları önceden hesaplar. Sayma ve durum takibi gibi görevlerde durum çubuğu yeterliyse orijinal kayıtları silip çok sayıda token tasarrufu yapabilirsiniz; ancak durum çubuğunun hesaplamadığı bir boyut sorulduğunda yalnızca durum çubuğunu tutmanın doğruluğu keskin biçimde çöker.
-
-**3. Durum çubuğu doğruluğunu birinci sınıf production metriği olarak izleyin.** Deney, **modelin durum çubuğuna neredeyse koşulsuz güvendiğini** gösterdi: “3 kez arandı” yazarsanız, kontrol etmeden veya yeniden hesaplamadan bunu üç olarak kabul eder. Bu, durum çubuğunu etkili kılar; ama içindeki bir hata da nihai yanıta **aynen** aktarılır. Bu nedenle daha önce değinilen **durum çubuğu zehirlenmesi** riski ciddiye alınmalıdır.
-
-[^ch2-7]: Li, Bojie and Noah Shi. *Distill, Don't Retrieve: Inference-Time Context Distillation for LLM Agent Reasoning.* 2026. https://01.me/research/context-distillation
+[^ch2-8]: Li, Bojie and Noah Shi. *Distill, Don't Retrieve: Inference-Time Context Distillation for LLM Agent Reasoning.* 2026. https://01.me/research/context-distillation
 
 ### Agent Durum Çubuğunun Bileşimi
 
-Yukarıdaki teorik temele dayanarak, Agent Durum Çubuğu şu bilgi türlerini içerir:
+Agent Durum Çubuğu şu bilgi türlerini içerir:
 
 **Görev Planlaması**: Bir Agent karmaşık, çok adımlı görevleri ele alırken, trajectory çok uzayabilir. Agent, mevcut yerel alt göreve aşırı odaklanma, kullanıcının orijinal isteğini, temel kısıtları ve sonraki işi unutma eğilimindedir. Trajectory'nin sonuna yerleştirilen, görevi net adımlara bölen bir TODO listesi tanıtarak, modele mevcut ilerlemesi ve gelecekteki hedefleri sürekli hatırlatılır, eylemlerin genel planla uyumlu olması sağlanır.
 
@@ -939,7 +936,7 @@ Seçim; trajectory uzunluğuna, durumun boyutuna, güncellemeler arasında eklen
 
 Yaklaşık bir model başa baş noktasını gösterir. Her durumun $S$ token içerdiğini, güncellemeler arasında $R$ token eklendiğini, beklenen güncelleme sayısının $N$ olduğunu ve önbellekli girdi maliyetinin normal girdinin $\alpha$ katı olduğunu varsayalım. İki yöntemde ortak maliyetleri göz ardı edersek, $C_{\text{değiştirme}} \approx (N-1)(1-\alpha)R$ ve $C_{\text{ekleme}} \approx \alpha S N(N-1)/2$ olur. Bu nedenle $\alpha SN/2 < (1-\alpha)R$ olduğunda Uygulama 2, aksi durumda Uygulama 1 tercih edilir. Bu tahmin context kullanımını ve eski durumlardan kaynaklanan belirsizliği içermez; son seçimde sağlayıcının önbellek fiyatları ve ölçülen isabet oranı da dikkate alınmalıdır.
 
-> **Deney 2-8 ★★: Birkaç Yararlı Agent Durum Çubuğu Tekniği**
+> **Deney 2-9 ★★: Birkaç Yararlı Agent Durum Çubuğu Tekniği**
 >
 > `agent-status-bar` deneysel çerçevesi, her biri bağımsız olarak etkinleştirilebilen veya devre dışı bırakılabilen beş durum çubuğu tekniği uygular:
 >
@@ -960,13 +957,21 @@ Yaklaşık bir model başa baş noktasını gösterir. Her durumun $S$ token iç
 
 Agent durum çubuğu tekniğinin pratik bir avantajı vardır: tüm meta bilgiler Context içinde insanların okuyabileceği biçimde görünür; böylece geliştirici Agent'ın hangi bilgileri aldığını ve hangi kararları verdiğini istediği zaman denetleyebilir. Daha da önemlisi, modele müdahale etmez—fine-tuning gerektirmez ve herhangi bir dil modeliyle doğrudan kullanılabilir.
 
+Durum çubuğunu sürdürürken iki noktaya dikkat edilmelidir:
+
+1. **Durum çubuğunu mümkün olduğunca kodla sürdürün. LLM kullanmak kaçınılmazsa öğeleri tek tek çıkarıp kodla birleştirin; modele asla tek seferde toplu sayım yaptırmayın**. Deneyler, **modelin durum çubuğuna neredeyse koşulsuz güvendiğini** gösteriyor: “3 arama yapıldı” yazarsanız yeniden saymadan bunu üç kabul eder. LLM'ler zaten sayım hatalarına yatkındır; bu nedenle daha önce değinilen **durum çubuğu zehirleme** riski ciddiye alınmalıdır.
+
+2. **Orijinal context'i silmeyin**. Durum çubuğu, orijinal context'in **kayıplı bir izdüşümüdür**; yalnızca sorulmasını beklediğiniz boyutları önceden hesaplar. Sayım ve durum takibi gibi görevlerde çubuk yeterliyse ham kayıt silinerek çok sayıda token tasarruf edilebilir. Ancak tek bir soru bile hesaplanmamış bir boyuta düşerse yalnızca durum çubuğunun kaldığı sistemin doğruluğu çöker.
+
+Agent Durum Çubuğu, **context sıkıştırma** (Context Compression) tekniklerinden biridir. Sonraki bölüm diğer context sıkıştırma tekniklerini tanıtır.
+
 ## Context Sıkıştırma Stratejileri
 
 Önceki bölümler context'e ne konulacağını tartıştı—prompt engineering neyin yazılacağını, Skills neyin ihtiyaç halinde yükleneceğini ve Agent durum çubuğu hangi meta bilginin enjekte edileceğini belirler. Ancak çok turlu etkileşimler derinleştikçe, context sürekli genişleyecektir. Bu bölüm ters yönü tartışır: **context'ten içerik nasıl azaltılır**—ne zaman sıkıştırılacağı, nasıl sıkıştırılacağı ve context dolu olmasa bile sıkıştırmanın neden gerekli olduğu.
 
 ### Sıkıştırma Neden Gereklidir: Sadece Bir Uzunluk Sorunu Değil
 
-Context'i sıkıştırmanın iki farklı motivasyonu vardır. Bunu anlamak, etkili bir sıkıştırma stratejisi tasarlamak için kritiktir.
+Context'i sıkıştırmanın üç farklı motivasyonu vardır. Bunların üçünü de anlamak, etkili bir sıkıştırma stratejisi tasarlamak için kritiktir.
 
 **Birincisi, uzunluk ve maliyet kısıtlarını ele almak.** Bu en sezgisel nedendir: context penceresi sınırlıdır (örn. 128K token), tool calling sonuçları rutin olarak on binlerce karaktere ulaşır ve birkaç etkileşim turu pencereyi doldurup görevi yarıda kesebilir. Daha fazla token aynı zamanda daha yüksek API maliyeti ve keskin biçimde daha yüksek çıkarım gecikmesi anlamına gelir.
 
@@ -975,6 +980,10 @@ Context'i sıkıştırmanın iki farklı motivasyonu vardır. Bunu anlamak, etki
 Somut bir örnek düşünün: karmaşık bir görev sırasında, bir Agent 10 web araması yoluyla bir konu hakkında bilgi biriktirir. Bu arama sonuçları context boyunca ham halleriyle dağılmış durumdadır—2. turun sonuçları başa yakın, 9. turun sonuçları ise sona yakındır. Agent tüm bu bilgiye dayanarak nihai bir karar vermesi gerektiğinde, on binlerce token boyunca ilgili parçaları tekrar tekrar "getirmek" zorundadır, dikkati dağılır ve kilit bilgi kolayca kaçırılır.
 
 Ancak, 10. aramadan sonra, mevcut bilginin yapılandırılmış bir özetini üretmek için tek bir LLM çağrısı kullanılırsa—"Şu anda bilinenler: A ..., B ..., C hakkındaki bilgi hâlâ eksik"—model bu inceltilmiş bilgi temsilini, ham veriden yeniden çıkarmasına gerek kalmadan sonraki düşünmede doğrudan kullanabilir.
+
+**Üçüncüsü, modelin context kaygısını (Context Anxiety) azaltmak**[^ch2-7]. Model context penceresinin tükenmek üzere olduğunu düşündüğünde, görev henüz tamamlanmadan işi toparlamaya başlayabilir. Pencerenin tükenmesine daha çok varken context'i erkenden sıkıştırmak, modelin karar kalitesini artırabilir.
+
+[^ch2-7]: Prithvi Rajasekaran, [“Harness design for long-running application development”](https://www.anthropic.com/engineering/harness-design-long-running-apps), Anthropic Engineering, 2026.
 
 
 ### Bağlam İçi Öğrenmenin İçsel Mekanizması: Retrieval, Reasoning Değil
@@ -1001,7 +1010,7 @@ Context çürümesi, pencerenin tükenmesi anlamındaki Context taşmasından fa
 
 Bu, context sıkıştırmanın tasarım ilkesini ortaya koyar: modelin uzun context'ten otomatik olarak öğrenmesini beklemek yerine, aktif ve açık biçimde bilgi damıtması yapmalıyız. Bu ek hesaplama yatırımı gerektirse de (özetleme için özel LLM çağrıları kullanmak), sıkıştırılmış, yüksek yoğunluklu bilgi temsilleri üretir—**modelin devasa miktarda bilgiyi pasif olarak taramasına izin vermeyin; bunun yerine, modele aktif olarak inceltilmiş, yapılandırılmış bilgi sağlayın**.
 
-Bu perspektiften bakıldığında, bağlam içi öğrenme gerçek öğrenmeden çok hızlı bir uyum mekanizmasına benzer. Modelin çıkarım sırasında davranışını belirli bir göreve uyacak şekilde hızla ayarlamasını sağlar, ama bu ayarlama geçicidir ve yüzeyseldir, oturum bittiğinde kaybolur. Yakın zamanlı teorik araştırma[^ch2-6] bu yargıyı destekler: model context'te örnekler gördüğünde, davranışı sanki "geçici olarak özelleştirilmiş" gibidir—model parametrelerini gerçekten değiştirmez, ama küçük, özelleşmiş bir eğitim oturumuna benzer bir etkiye sahiptir. Bu, prompt engineering bölümündeki few-shot örneklerin çıktı kalitesini neden önemli ölçüde iyileştirebildiğini ve bu iyileşmenin oturumlar arasında neden birikmediğini açıklar—bu, gerçek parametre eğitiminden temelde farklıdır.
+Bu perspektiften bakıldığında, bağlam içi öğrenme, modelin çıkarım sırasında davranışını belirli bir göreve uyacak şekilde hızla ayarlamasını sağlar, ama bu ayarlama geçicidir ve yüzeyseldir, oturum bittiğinde kaybolur. Yakın zamanlı teorik araştırma[^ch2-6] bu yargıyı destekler: model context'te örnekler gördüğünde, davranışı sanki "geçici olarak özelleştirilmiş" gibidir—model parametrelerini gerçekten değiştirmez, ama küçük, özelleşmiş bir eğitim oturumuna benzer bir etkiye sahiptir. Bu, prompt engineering bölümündeki few-shot örneklerin çıktı kalitesini neden önemli ölçüde iyileştirebildiğini ve bu iyileşmenin oturumlar arasında neden birikmediğini açıklar.
 
 [^ch2-6]: Benoit Dherin et al., "Learning without training", 2025.
 
@@ -1017,7 +1026,7 @@ Kilit nokta, sıkıştırmanın **zamanlamasını ve konumunu** anlamaktır. Sı
 
 ![Şekil 2-16: Context Sıkıştırma Stratejilerinin Karşılaştırması](images/fig2-16.svg)
 
-> **Deney 2-9 ★★★: Context Sıkıştırma Stratejilerinin Karşılaştırması**
+> **Deney 2-10 ★★★: Context Sıkıştırma Stratejilerinin Karşılaştırması**
 >
 > Bir araştırma görevi tasarladık: OpenAI kurucu ortaklarının istihdam durumunu belirleyip takip etmek. Bu görev çok adımlı bilgi toplama gerektirir, arama sonuçlarının uzunluğu büyük ölçüde değişir (birkaç binden yüz binin üzerine), ve net başarı kriterleri vardır. Kimi K3 kullanarak (yaklaşık 1 milyon token yerleşik context'e sahip bir reasoning modeli; bu deney sıkıştırmayı tetiklemek için context bütçesini kasıtlı olarak 128K pencereyle sınırladı), altı strateji uyguladık:
 >
@@ -1025,14 +1034,14 @@ Kilit nokta, sıkıştırmanın **zamanlamasını ve konumunu** anlamaktır. Sı
 >
 > **Strateji 2 ve 3: Göreve Duyarsız Sıkıştırma** — Bireysel Özetleme, her arama sonucu için bağımsız olarak 2-3 paragraflık bir özet üretir, sıkıştırma oranı %10,9'dur (bu kitapta sıkıştırma oranı "sıkıştırılmış hacim / orijinal hacim" anlamına gelir; daha küçük bir sayı daha agresif sıkıştırma anlamına gelir). Görevi tamamlayabilir ama 12 yineleme ve 276.608 token gerektirir. Ana sorun bilgi parçalanmasıdır—birden fazla sayfa aynı olayı tekrar tekrar anlatır, context alanını israf eder. Birleşik Özetleme, tüm sonuçları tek bir kapsamlı özette birleştirir, sıkıştırma oranı %4,3'tür, 10 yineleme ve 93.449 token gerektirir. Ancak, girdi son derece uzun olduğunda kesilmelidir, bu da sonundaki bilgiyi kaybedebilir. İkisinin ortak kusuru semantik anlayış eksikliğidir, bu da bilginin ilgi düzeyini ayırt etmeyi imkânsız kılar.
 >
-> **Strateji 4: Bağlama Duyarlı Sıkıştırma** — Temel yenilik, mevcut sorgu niyetini ve birikmiş bilgiyi sıkıştırma karar sürecine dahil etmektir. Sıkıştırma prompt'unda "Arama sorgusu göz önüne alındığında: {query}" ve "Mevcut context: {context}" belirterek, model hedefe yönelik özetler üretmeye yönlendirilir. Sonuç yalnızca 7 yineleme ve 40.157 token gerektirir, genel sıkıştırma oranı yaklaşık %3,0'tür. Bir sıkıştırma örneğini ele alırsak, 147.877 karakteri 1.963 karaktere (yaklaşık %1,3) sıkıştırmak, kurucu adları ve pozisyon değişiklikleri gibi kilit bilgiyi hâlâ korudu; sonraki aramalar, ilgisiz tarihsel arka planı ve tekrarlanan içeriği filtreleyerek pozisyon değişiklikleri ve yeni şirketler gibi kilit bilgiyi akıllıca çıkarabildi. Bu başarı, temel bir içgörüye dayanır: çok adımlı görevlerde, gereken bilgi yoğunluğu ve türü farklı aşamalarda değişir—erken aşamalar geniş bilgi toplama gerektirir, orta aşamalar hassas gerçek doğrulaması gerektirir, sonraki aşamalar ise kapsamlı bilgi sentezi gerektirir. Bağlama duyarlı sıkıştırma, sıkıştırmanın odağını dinamik olarak ayarlayarak bilgi değerini maksimize eder.
+> **Strateji 4: Bağlama Duyarlı Sıkıştırma** — Temel yenilik, mevcut sorgu niyetini ve birikmiş bilgiyi sıkıştırma karar sürecine dahil etmektir. Sıkıştırma prompt'unda "Given the search query: {query}" ve "Current context: {context}" belirtilerek model hedefe yönelik özetler üretmeye yönlendirilir. Sonuç yalnızca 7 yineleme ve 40.157 token gerektirir; genel sıkıştırma oranı yaklaşık %3,0'tür. Bir örnekte yaklaşık 150 bin karakter 2 bine sıkıştırılırken kurucu adları ve pozisyon değişiklikleri gibi sonraki görevin ihtiyaç duyduğu kilit bilgiler korundu.
 >
-> **Strateji 5: Alıntılı Bağlama Duyarlı Sıkıştırma** — Akıllı sıkıştırmaya bilgi kaynağı ekler, her gerçek bir kaynak URL alıntı işaretiyle birlikte gelir. Token kullanımı 222.992'ye çıkar, sıkıştırma oranı %4,1'dir, ama bilgi doğrulaması için bir araç sağlar. Bu, kayıplı sıkıştırma ile kayıpsız indeksleme birleşimini başarır—içerik semantik olarak sıkıştırılır (kayıplı), ama kaynak bağlantılarını (kayıpsız indeks) koruyarak, teorik olarak her an orijinal bilgiye geri izlenebilir.
+> **Strateji 5: Alıntılı Bağlama Duyarlı Sıkıştırma** — Akıllı sıkıştırmaya bilgi kaynağı ekler ve her gerçeğe bir kaynak URL alıntı işareti iliştirir. İçerik semantik olarak kayıplı biçimde sıkıştırılır; ancak kaynak bağlantılarını korumak, teorik olarak her an orijinal bilgiye dönmeyi sağlayan kayıpsız bir indeks sunar.
 >
 > **Strateji 6: Uyarlanabilir Pencereleme** — Temel bir içgörüye dayanır: görevin erken aşamasında, context alanı bol olduğundan sıkıştırmaya acele etmeye gerek yoktur. Sıkıştırma mekanizması yalnızca kapasite sınırına yaklaşıldığında etkinleştirilir, böylece orijinal bilginin bütünlüğü mümkün olduğunca korunur. Belirli uygulama üç temel mekanizma içerir:
 >
-> - **Eşik Tetikleyici**: Context kullanımını sürekli izler. Sıkıştırma yalnızca prompt token sayısı pencerenin %80'ini aştığında etkinleştirilir (128K pencere için 102.400 token).
-> - **Toplu Sıkıştırma**: Tetiklendiğinde, işaretlenmemiş tüm araç sonuçlarını bir kerede sıkıştırır. Örneğin, 4. yinelemenin civarında, context'in 102.400 token eşiğini aştığı tespit edildiğinde (pratikte yaklaşık 135.600 token'da tetiklenir), sıkıştırılmamış 10 araç mesajının tümü hemen sıkıştırılır.
+> - **Eşik Tetikleyici**: Context kullanımını sürekli izler ve sıkıştırmayı yalnızca prompt token sayısı pencerenin %80'ini aştığında etkinleştirir.
+> - **Toplu Sıkıştırma**: Tetiklendiğinde, işaretlenmemiş tüm araç sonuçlarını bir kerede sıkıştırır. Örneğin context'in 102.400 token eşiğini aştığını algıladığında, sıkıştırılmamış 10 araç mesajının tümünü hemen sıkıştırır
 > - **Tekrar Önleme**: Sıkıştırılmış içeriğin asla yeniden işlenmemesini sağlamak için bir `[COMPRESSED]` işareti ekler.
 >
 > Toplam token kullanımı nispeten yüksek olsa da (174.601), ilk birkaç yineleme eksiksiz orijinal bilgiyi korur, geniş kapsamlı ilk bilgi toplama için maksimum esneklik sağlar.
@@ -1054,26 +1063,16 @@ Yukarıdaki deney, çeşitli sıkıştırma stratejileri arasındaki performans 
 
 ### Sıkıştırma Stratejileri için Tasarım İlkeleri
 
-Sıkıştırmanın iki motivasyonunu (uzunluğu kontrol etmek ve düşünme kalitesini artırmak) ve "bağlam içi öğrenmenin özünde retrieval olduğu" içsel mekanizmayı zaten analiz ettik. Buna dayanarak, belirli sıkıştırma stratejilerinin tasarımına rehberlik edecek dört ilke damıtabiliriz. Burada tartışılan sıkıştırma mevcut göreve hizmet eder; birden fazla görevin trajectory'leri çevrimdışı olarak kalıcı deneyime dönüştürülmek üzere birleştirilecekse, sorun Bölüm 8'de ele alınan sürekli evrim alanına girer.
+Sıkıştırmanın üç motivasyonunu (uzunluğu kontrol etmek, düşünme kalitesini artırmak ve context kaygısını azaltmak) ve "bağlam içi öğrenmenin özünde retrieval olduğu" içsel mekanizmayı zaten analiz ettik. Buna dayanarak, belirli sıkıştırma stratejilerinin tasarımına rehberlik edecek dört ilke damıtabiliriz. Burada tartışılan sıkıştırma mevcut göreve hizmet eder; birden fazla görevin trajectory'leri çevrimdışı olarak kalıcı deneyime dönüştürülmek üzere birleştirilecekse, sorun Bölüm 9'de ele alınan sürekli evrim alanına girer.
 
 - **Bilgi Değerinin Eşit Olmayan Dağılımı**: Kilit karar noktaları (örn. bir personel listesi), destekleyici kanıttan (örn. haber ayrıntıları) daha değerlidir, bu da gereksiz gürültüden (örn. web sayfası navigasyon çubukları, altbilgi reklamları) daha değerlidir.
 - **Semantik Bütünlük**: "Sutskever, OpenAI'den Mayıs 2024'te ayrıldı" ifadesi "Sutskever ayrıldı"ya sıkıştırılamaz—zaman ve şirket adı kritik, pazarlığa kapalı bilgidir.
 - **Görev İlgisi**: Aynı içerik, farklı görevler için farklı sıkıştırma sonuçları vermelidir, örneğin "kurucular listesini bul" ile "kişisel geçmişi öğren".
 - **Sıkıştırma Anlamaktır**: Etkili sıkıştırma derin semantik anlayış gerektirir—context'in özünü daha inceltilmiş bir ifadeyle yakalamak. Ayrıca, açık sıkıştırmanın sonuçları oturumlar arasında incelenebilir ve yeniden kullanılabilirdir.
 
-### Agent Mimarisi Tasarımı için Çıkarımlar
-
-Context sıkıştırma stratejileri üzerine araştırma, Agent sistem tasarımının temel meselelerine değinir. **Sıkıştırma Anlamaktır**—sıkıştırmadan sorumlu modülün kendisi ana modele yakın dil anlama yeteneklerine ihtiyaç duyar, yinelemeli bir "model modeli çağırıyor" mimarisi oluşturur. **Sıkıştırma Stratejisi Görev Türüyle Bağlantılıdır**—bilgi getirme görevleri genişliği korumalıdır, analiz görevleri derinliği korumalıdır ve yaratıcı görevler ilham tetikleyicilerini korumalıdır. Gelecekteki Agent'lar, görev türüne dayanarak sıkıştırma stratejilerini uyarlanabilir biçimde seçebilmelidir.
-
 Sıkıştırma ek hesaplama yükü gerektirse de (her sıkıştırma ekstra bir LLM çağrısıdır), tasarruf edilen token maliyetlerine ve iyileşen görev başarı oranlarına kıyasla yatırım getirisi son derece yüksektir—deneyler, bağlama duyarlı sıkıştırmanın token kullanımını %75'in üzerinde azalttığını gösteriyor.
 
-Sıkıştırmanın en kolay kaybettiği şey ayrıntıların kendisi değil, **erken mimari kararlar, kısıtların ardındaki gerekçe ve başarısız yollardır**—LLM'ler tipik olarak yeniden elde edilebilir gibi görünen bilgiyi silmeyi önceliklendirir. Üretim düzeyindeki Agent sistemlerinde, sıkıştırma sırasında koruma önceliklerini açıkça tanımlamak önerilir:
-
-1.  **Mimari Kararlar ve Kilit Kısıtlar**: Özetlenmemelidir.
-2.  **Değiştirilen Dosyaların Listesi ve Kilit Değişiklik Kayıtları**: Tamamen korunmalıdır.
-3.  **Doğrulama Durumu** (geçti/kaldı): Korunmalıdır.
-4.  **Çözülmemiş TODO'lar ve Geri Alma Notları**: Korunmalıdır.
-5.  **Araç Çıktısı**: Silinebilir, yalnızca geçti/kaldı sonucu tutulur.
+Sıkıştırmada en kolay kaybolan şeyler erken mimari kararlar, kısıtların gerekçeleri ve başarısız yollardır. Bu yüzden **Agent ilerlemeyi sık sık belge halinde kaydetmeli**, tüm bilgiyi yürütme geçmişine dağınık biçimde bırakmamalıdır. Bir şirketin önemli bilgileri sohbet kayıtlarında tutulmak yerine belgelenmesi gerektiği gibi, Agent da belge yazma ve güncelleme alışkanlığı edinmelidir. Kullandığınız modelde bu alışkanlık yoksa prompt ve skill ile hatırlatın.
 
 ### Sıkıştırma Yerine İzolasyon: Alt Agent Context İzolasyonu
 

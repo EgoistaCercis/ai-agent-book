@@ -148,6 +148,8 @@ Las dos llamadas de la figura se refieren a **llamadas a la API del modelo**, no
 }
 ```
 
+Esta lista de `tools` está formada por metadatos estáticos de herramientas que el desarrollador registró de antemano: los nombres de las herramientas, sus descripciones y los esquemas de parámetros están escritos en el código y no tienen nada que ver con lo que el usuario pregunta en esta ocasión. Tanto si el usuario pregunta por el tiempo en Vancouver como si le pide al Agente que reserve un vuelo, se envía la misma lista; en el ejemplo solo aparecen las dos herramientas relevantes para acortar la petición, mientras que un Agente real suele declarar decenas de ellas a la vez. **No es que el Agente divida primero la entrada del usuario en dos subtareas, «consultar la hora» y «consultar el tiempo meteorológico», y genere después las descripciones de herramientas correspondientes**: esa descomposición ocurre del lado del modelo y es precisamente el campo `tool_calls` de la respuesta que aparece a continuación.
+
 **El modelo devuelve solicitudes de llamada a herramientas (no la respuesta final):**
 
 ```javascript
@@ -799,7 +801,7 @@ Es necesario aclarar un malentendido habitual: «favorable para la Caché KV» n
 
 ### Relación entre Skills y las herramientas
 
-Desde la perspectiva de la gestión del contexto, el mecanismo Skills resulta muy favorable para la Caché KV. Si se incluyeran en el prompt del sistema las definiciones de todas las herramientas de código especializadas, su proliferación consumiría una enorme cantidad de tokens e interferiría con la atención del modelo; en cambio, con el patrón Skill + ejecutor genérico, el número de herramientas permanece reducido (como muestra el capítulo 5, solo se necesitan siete herramientas principales), y el contenido de los Skills se carga bajo demanda mediante el mecanismo de divulgación progresiva descrito antes, sin afectar al prefijo ya almacenado en caché. La comparación detallada y el framework de elección se presentan en el capítulo 4; el capítulo 8 analiza cómo decide un Agente en evolución continua si una experiencia debe plasmarse como conocimiento, instrucciones, un programa o parámetros del modelo.
+Desde la perspectiva de la gestión del contexto, el mecanismo Skills resulta muy favorable para la Caché KV. Si se incluyeran en el prompt del sistema las definiciones de todas las herramientas de código especializadas, su proliferación consumiría una enorme cantidad de tokens e interferiría con la atención del modelo; en cambio, con el patrón Skill + ejecutor genérico, el número de herramientas permanece reducido (como muestra el capítulo 5, solo se necesitan siete herramientas principales), y el contenido de los Skills se carga bajo demanda mediante el mecanismo de divulgación progresiva descrito antes, sin afectar al prefijo ya almacenado en caché. La comparación detallada y el framework de elección se presentan en el capítulo 4; el capítulo 9 analiza cómo decide un Agente en evolución continua si una experiencia debe plasmarse como conocimiento, instrucciones, un programa o parámetros del modelo.
 
 > **Experimento 2-6 ★★: generación de una presentación a partir de un artículo mediante Agent Skills**
 >
@@ -815,6 +817,14 @@ Desde la perspectiva de la gestión del contexto, el mecanismo Skills resulta mu
 >
 > **Criterios de aceptación**: el PowerPoint generado debe cubrir el contenido principal del artículo (portada, contexto del problema, resumen del método, resultados clave y conclusiones), incluir al menos tres gráficos extraídos del artículo y coherentes con sus explicaciones textuales, tener el formato correcto y poder abrirse con normalidad en PowerPoint o en software compatible.
 >
+
+> **Experimento 2-7 ★★: creación de una Skill de escritura «sin sabor a IA» a partir de textos propios**
+>
+> **Objetivo del experimento**: generar, a partir de unos pocos textos escritos por una persona, una Skill de escritura cargable e inspeccionable, y observar si es capaz de reproducir las principales preferencias expresivas del autor en artículos nuevos.
+>
+> **Descripción del experimento**: prepare de tres a cinco artículos originales y deje que un entorno de ejecución compatible con Agent Skills genere una primera versión de `SKILL.md`; elija un tema nuevo y redacte un artículo; después de que el autor lo corrija a mano, compare el antes y el después y devuelva a la Skill los patrones estables. La aceptación solo exige que la Skill tenga condiciones de activación claras, de tres a cinco principios con ejemplos, un ámbito de aplicación y excepciones, sin convertir un juicio subjetivo aislado en regla general.
+>
+> **Qué demuestra este experimento**: el valor de una Skill está en externalizar la experiencia personal como instrucciones que se cargan bajo demanda. Una primera versión breve, legible y capaz de superar la prueba de una tarea real es mejor punto de partida para iterar que enumerar decenas de reglas desde el principio.
 
 ## Barra de estado del Agente: mejora de la gestión de trayectorias mediante metainformación
 
@@ -847,7 +857,7 @@ Además, los recursos de atención del modelo son limitados en contextos largos.
 
 La barra de estado del Agente resuelve este problema manipulando explícitamente la distribución de la atención. Cuando se coloca metainformación clave de forma estructurada al final del contexto, queda espacialmente más cerca de los nuevos tokens que el modelo está a punto de generar y, por tanto, recibe un mayor peso de atención—se trata de una forma de «orientación forzada de la atención».
 
-> **Experimento 2-7 ★★: validación del efecto de la barra de estado del Agente mediante visualización de la atención**
+> **Experimento 2-8 ★★: validación del efecto de la barra de estado del Agente mediante visualización de la atención**
 >
 > A partir del proyecto `attention_visualization`, diseñamos un experimento comparativo en el que un Agente de atención al cliente tramita una solicitud de reembolso. El Agente ya ha llamado tres veces a Xfinity, con búsquedas web intercaladas. El usuario pregunta: «¿Puedes volver a llamar para insistir?».
 >
@@ -866,26 +876,13 @@ La barra de estado del Agente resuelve este problema manipulando explícitamente
 > La atención se concentra en gran medida en la información de la barra de estado, y el proceso de pensamiento utiliza directamente la información ya destilada en lugar de calcularla a partir de los datos originales. En modelos pequeños como Qwen3-0.6B, el grupo de control A infringe con frecuencia la restricción y sigue llamando, mientras que el grupo de control B la cumple de forma estable.
 >
 
-El experimento 2-7 es una demostración cualitativa a pequeña escala que aporta una intuición. Para cuantificar hasta qué punto resulta útil este enfoque de «calcular de antemano y consultar directamente» y dónde están sus límites, el autor y sus colaboradores utilizaron un benchmark específico[^ch2-7] (este enfoque tiene un nombre unificado: **destilación de contexto, Context Distillation**; la barra de estado del Agente es su forma más cotidiana). Conclusiones:
+Los experimentos muestran[^ch2-8] que proporcionar al modelo una **barra de estado calculada de antemano** puede hacer que **la precisión de modelos abiertos más pequeños se acerque a la de los grandes modelos de frontera**. Además, **la barra de estado puede mejorar enormemente la eficiencia de razonamiento del modelo**, reduciendo aproximadamente en un orden de magnitud los tokens de razonamiento, la latencia y el costo de cada iteración del Agente. Sin barra de estado, el razonamiento necesario para cada consulta **crece continuamente** a medida que se alarga el contexto; con ella, se mantiene **casi constante**.
 
-- Al proporcionar al modelo una **barra de estado calculada de antemano**, **los modelos débiles recuperan precisión**. Los más débiles mejoran entre 40 y 54 puntos porcentuales, y un modelo local 2B llega incluso a igualar, en estas tareas, a un modelo de vanguardia sin barra de estado.
-- **Los modelos potentes ya responden correctamente; lo que ganan es eficiencia**. La misma barra de estado reduce aproximadamente un orden de magnitud el razonamiento, la latencia y el coste de cada consulta (recorta entre un 80 y un 90 % o más los tokens de pensamiento).
-- El cambio más fundamental es que, sin barra de estado, el razonamiento necesario por consulta **aumenta continuamente** a medida que crece el contexto; con ella se vuelve **prácticamente constante**. Por mucho que se alargue el contexto, el modelo solo tiene que «echar un vistazo» a unas pocas celdas de estado.
-
-
-Sin embargo, «calcular de antemano» puede hacerse bien o mal, y la diferencia es abismal. Tres lecciones:
-
-**Uno: la barra de estado debe mantenerse mediante código, no mediante un modelo grande.** Una idea natural sería «entonces puedo pedir a otro LLM que lea el historial y me resuma la barra de estado»—pero el resultado es justamente el contrario. En el experimento, una función de expresiones regulares de 20 líneas alcanzó una precisión equiparable a la de la «respuesta de referencia»; en cambio, pedir a un gran modelo de vanguardia que leyera **de una sola vez** todo el historial y produjera estadísticas generó errores en la mayoría de las celdas y redujo la precisión posterior por debajo incluso de la obtenida «sin utilizar ninguna barra de estado». El motivo es fácil de entender: pedir a un LLM que calcule estadísticas por lotes sobre un historial largo equivale a trasladar sin cambios a otro lugar el problema original de «explorar todo el contexto», sin resolverlo en absoluto. La alternativa viable es: **si puede calcularse con código, debe calcularse con código**; si resulta imprescindible utilizar un LLM, hay que **extraer los elementos uno por uno y agregarlos después mediante código; nunca se le debe pedir que calcule estadísticas por lotes de una sola vez**.
-
-**Dos: no elimine el contexto original.** La barra de estado es una **proyección con pérdida** del contexto original: solo precalcula las dimensiones sobre las que se espera recibir preguntas. Si basta para tareas como el conteo o el seguimiento de estados, se pueden eliminar los registros originales y conservar solo la barra para ahorrar muchos tokens; pero si una pregunta se refiere a una dimensión no calculada, la precisión de conservar únicamente la barra se desploma.
-
-**Tres: supervise la precisión de la barra de estado como un indicador de producción de primera línea.** El experimento constató que **el modelo confía casi incondicionalmente en la barra de estado**: si dice «se realizaron 3 llamadas», lo acepta como cierto sin comprobarlo ni volver a calcularlo. Esto explica su eficacia, pero también implica que cualquier error se transmite **sin cambios** a la respuesta final. Por ello, el riesgo de **contaminación de la barra de estado** mencionado antes merece atención.
-
-[^ch2-7]: Li, Bojie and Noah Shi. *Distill, Don't Retrieve: Inference-Time Context Distillation for LLM Agent Reasoning.* 2026. https://01.me/research/context-distillation
+[^ch2-8]: Li, Bojie and Noah Shi. *Distill, Don't Retrieve: Inference-Time Context Distillation for LLM Agent Reasoning.* 2026. https://01.me/research/context-distillation
 
 ### Componentes de la barra de estado del Agente
 
-A partir de los fundamentos teóricos anteriores, la barra de estado del Agente incluye los siguientes tipos de información:
+La barra de estado del Agente incluye los siguientes tipos de información:
 
 **Planificación de tareas**: cuando un Agente aborda una tarea compleja de varios pasos, la trayectoria puede alargarse considerablemente. El Agente tiende a prestar demasiada atención a la subtarea local actual y olvidar la petición original del usuario, las restricciones principales y el trabajo pendiente. Una lista TODO descompone la tarea en pasos claros y se coloca al final de la trayectoria para recordar continuamente al modelo el progreso actual y los objetivos futuros, garantizando que sus acciones se mantengan alineadas con el plan general.
 
@@ -940,7 +937,7 @@ La decisión depende de la longitud de la trayectoria, el tamaño del estado, la
 
 Un modelo aproximado permite estimar el punto de equilibrio. Sea $S$ el número de tokens de cada estado, $R$ el número de tokens añadidos entre actualizaciones, $N$ el número previsto de actualizaciones y $\alpha$ el coste de la entrada en caché respecto a la entrada normal. Omitiendo los costes comunes a ambos métodos, $C_{\text{sustituir}} \approx (N-1)(1-\alpha)R$ y $C_{\text{añadir}} \approx \alpha S N(N-1)/2$. Por tanto, conviene la implementación dos cuando $\alpha SN/2 < (1-\alpha)R$; en caso contrario, conviene la implementación uno. Esta estimación no incluye la ocupación del contexto ni la ambigüedad causada por estados obsoletos, por lo que la decisión final también debe considerar las tarifas de caché del proveedor y la tasa de aciertos medida.
 
-> **Experimento 2-8 ★★: varias técnicas útiles para la barra de estado del Agente**
+> **Experimento 2-9 ★★: varias técnicas útiles para la barra de estado del Agente**
 >
 > El framework experimental `agent-status-bar` implementa cinco técnicas de barra de estado, cada una de las cuales puede activarse o desactivarse de forma independiente:
 >
@@ -961,13 +958,21 @@ Un modelo aproximado permite estimar el punto de equilibrio. Sea $S$ el número 
 
 La técnica de la barra de estado del Agente ofrece una ventaja práctica: toda la metainformación aparece en el contexto en un formato legible para las personas, de modo que los desarrolladores pueden comprobar en cualquier momento qué información recibió el Agente y qué decisiones tomó. Más importante aún, no es invasiva para el modelo: no requiere ajuste fino y funciona directamente con cualquier modelo de lenguaje.
 
+El mantenimiento de la barra de estado exige atender dos puntos:
+
+1. **Mantenga la barra de estado con código siempre que sea posible. Si resulta imprescindible usar un LLM, extraiga cada elemento por separado y agréguelo con código; nunca le pida que haga un recuento por lotes de una sola vez**. Los experimentos muestran que **el modelo confía casi incondicionalmente en la barra de estado**: si esta dice «se hicieron 3 llamadas», lo acepta sin recalcular. Los LLM ya son propensos a equivocarse al contar, por lo que también debe tomarse en serio el riesgo de **envenenamiento de la barra de estado** mencionado antes.
+
+2. **No elimine el contexto original**. La barra de estado es una **proyección con pérdida** del contexto original: solo precalcula las dimensiones sobre las que esperaba recibir preguntas. Si basta—como en tareas de recuento o seguimiento de estado—puede eliminar el registro original y ahorrar muchos tokens. Pero si una sola pregunta cae fuera de esas dimensiones, la precisión se desploma cuando solo queda la barra.
+
+La barra de estado del Agente es una técnica de **compresión del contexto** (Context Compression). La sección siguiente presenta más técnicas de compresión.
+
 ## Estrategias de Compresión de Contexto
 
 A medida que el Agente interactúa con su entorno a través de múltiples rondas de ejecución de herramientas, la trayectoria acumulada en la ventana de contexto se expande inevitablemente. Gestionar esta expansión mediante **Estrategias de Compresión de Contexto** resulta indispensable para mantener el funcionamiento continuo del Agente.
 
 ### Por qué es necesaria la compresión: no es solo una cuestión de longitud
 
-Existen dos motivos completamente distintos para comprimir el contexto, y comprenderlos es crucial para diseñar una estrategia de compresión.
+Existen tres motivos completamente distintos para comprimir el contexto, y comprenderlos es crucial para diseñar una estrategia de compresión.
 
 **Primero, resolver las restricciones de longitud y de coste**. Esta es la razón más evidente: la ventana de contexto es limitada —por ejemplo, 128K tokens—, los resultados de las llamadas a herramientas pueden alcanzar fácilmente decenas de miles de caracteres y unas pocas rondas de interacción pueden bastar para llenar la ventana, obligando a interrumpir la tarea. Al mismo tiempo, cuantos más tokens haya, mayor será el coste de la API y más aumentará la latencia de inferencia.
 
@@ -976,6 +981,10 @@ Existen dos motivos completamente distintos para comprimir el contexto, y compre
 Consideremos un ejemplo concreto: durante la ejecución de una tarea compleja, un Agente acumula información sobre un tema mediante 10 búsquedas web. Los resultados de esas búsquedas quedan dispersos en su forma original por distintas posiciones del contexto—los resultados de la segunda ronda aparecen cerca del principio del contexto, mientras que los de la novena aparecen hacia el final. Cuando el Agente necesita tomar una decisión definitiva basándose en toda esa información, debe «recuperar» repetidamente los fragmentos pertinentes entre decenas de miles de tokens; su atención se dispersa y es fácil que pase por alto información clave.
 
 En cambio, si después de la décima búsqueda se utiliza primero una llamada al LLM para elaborar un resumen estructurado de la información disponible—«Lo que se sabe hasta ahora: A es..., B es..., aún falta información sobre C»—, el modelo puede utilizar directamente esta representación refinada del conocimiento durante el razonamiento posterior, sin tener que volver a extraerla de los datos originales.
+
+**Tercero, mitigar la ansiedad de contexto (Context Anxiety) del modelo**[^ch2-7]. Cuando el modelo cree que su ventana de contexto está a punto de agotarse, puede empezar a cerrar el trabajo antes de haber terminado la tarea. Comprimir el contexto con antelación, cuando la ventana aún está lejos de agotarse, puede mejorar la calidad de sus decisiones.
+
+[^ch2-7]: Prithvi Rajasekaran, [“Harness design for long-running application development”](https://www.anthropic.com/engineering/harness-design-long-running-apps), Anthropic Engineering, 2026.
 
 
 ### El mecanismo interno del aprendizaje en contexto: recuperación, no razonamiento
@@ -1002,7 +1011,7 @@ La degradación del contexto y el desbordamiento de la ventana son problemas dis
 
 Esto revela un principio de diseño para la compresión del contexto: en vez de esperar que el modelo aprenda automáticamente de un contexto prolijo, es preferible destilar el conocimiento de forma activa y explícita. Aunque esto exige una inversión computacional adicional —utilizar una llamada específica al LLM para resumir—, el resultado es una representación comprimida del conocimiento y de alta densidad—**no hay que obligar al modelo a recuperar pasivamente información entre enormes volúmenes de datos, sino proporcionarle activamente conocimiento estructurado y destilado**.
 
-Desde esta perspectiva, el aprendizaje en contexto se parece más a un mecanismo de adaptación rápida que a un aprendizaje auténtico. Permite que el modelo ajuste rápidamente su comportamiento durante la inferencia para adaptarse a una tarea específica, pero este ajuste es temporal y superficial, y desaparece al finalizar la sesión. Investigaciones teóricas recientes[^ch2-6] respaldan esta conclusión: cuando el modelo ve ejemplos en el contexto, se comporta como si hubiera sido «personalizado temporalmente»—los parámetros del modelo no cambian realmente, pero el efecto es similar al de una pequeña sesión de entrenamiento especializado. Esto explica por qué los ejemplos few-shot de la sección sobre ingeniería de prompts pueden mejorar considerablemente la calidad de los resultados, y también por qué esta mejora no se acumula entre sesiones—existe una diferencia esencial respecto al verdadero entrenamiento de parámetros.
+Desde esta perspectiva, el aprendizaje en contexto permite que el modelo ajuste rápidamente su comportamiento durante la inferencia para adaptarse a una tarea específica, pero este ajuste es temporal y superficial, y desaparece al finalizar la sesión. Investigaciones teóricas recientes[^ch2-6] respaldan esta conclusión: cuando el modelo ve ejemplos en el contexto, se comporta como si hubiera sido «personalizado temporalmente»—los parámetros del modelo no cambian realmente, pero el efecto es similar al de una pequeña sesión de entrenamiento especializado. Esto explica por qué los ejemplos few-shot de la sección sobre ingeniería de prompts pueden mejorar considerablemente la calidad de los resultados, y también por qué esta mejora no se acumula entre sesiones.
 
 [^ch2-6]: Benoit Dherin et al., “Learning without training”, 2025.
 
@@ -1018,7 +1027,7 @@ La clave está en comprender el **momento y la posición** en que se produce la 
 
 ![Figura 2-16 Comparación de estrategias de compresión del contexto](images/fig2-16.svg)
 
-> **Experimento 2-9 ★★★: comparación de estrategias de compresión del contexto**
+> **Experimento 2-10 ★★★: comparación de estrategias de compresión del contexto**
 >
 > Diseñamos una tarea de investigación: identificar y seguir la situación profesional de los cofundadores de OpenAI. Esta tarea exige agregar información en varios pasos, los resultados de búsqueda presentan longitudes muy dispares —desde varios miles hasta más de cien mil caracteres— y existen criterios de éxito claros. Utilizando Kimi K3 —un modelo de razonamiento con un contexto nativo de aproximadamente un millón de tokens; en este experimento limitamos deliberadamente el presupuesto de contexto a una ventana de 128K para activar la compresión—, implementamos seis estrategias:
 >
@@ -1026,14 +1035,14 @@ La clave está en comprender el **momento y la posición** en que se produce la 
 >
 > **Estrategias dos y tres: compresión no consciente de la tarea** —— El resumen individual genera de forma independiente un resumen de 2 o 3 párrafos para cada resultado de búsqueda, con una tasa de compresión del 10,9 % —en este libro, la tasa de compresión significa «volumen después de la compresión / volumen del texto original»; cuanto menor sea el valor, más intensa será la compresión—. Permite completar la tarea, pero requiere 12 iteraciones y 276.608 tokens. El principal problema es la fragmentación de la información—varias páginas describen repetidamente el mismo acontecimiento, desperdiciando espacio de contexto. El resumen combinado, por su parte, fusiona todos los resultados y genera un único resumen integral, con una tasa de compresión del 4,3 %, 10 iteraciones y 93.449 tokens; sin embargo, cuando la entrada es extremadamente larga, debe truncarse y puede perderse la información del final. Ambas estrategias comparten el mismo defecto: carecen de comprensión semántica y no pueden distinguir la relevancia de la información.
 >
-> **Estrategia cuatro: compresión consciente del contexto** —— La innovación central consiste en incorporar la intención actual de la consulta y la información ya acumulada al proceso de decisión de la compresión. Al especificar en el prompt de compresión «Dada la consulta de búsqueda: {query}» y «Contexto actual: {context}», se guía al modelo para que genere un resumen específico. El resultado requiere solo 7 iteraciones y 40.157 tokens, con una tasa de compresión global de aproximadamente el 3,0 %. En uno de los casos de compresión, por ejemplo, se redujeron 147.877 caracteres a 1.963 —aproximadamente el 1,3 %— y aun así se conservaron datos clave como los nombres de los fundadores y los cambios de puesto; las búsquedas posteriores pudieron extraer de forma inteligente información clave como los cambios de puesto y las nuevas empresas, filtrando los antecedentes históricos irrelevantes y el contenido repetido. Este éxito se basa en una observación fundamental: en las tareas de varios pasos, la densidad y el tipo de información necesarios difieren según la fase—al principio se necesita una recopilación amplia de información; en la fase intermedia, una verificación precisa de los hechos; y al final, una integración exhaustiva de la información. La compresión consciente del contexto maximiza el valor de la información ajustando dinámicamente el foco de la compresión.
+> **Estrategia cuatro: compresión consciente del contexto** —— La innovación central consiste en incorporar la intención actual de la consulta y la información ya acumulada al proceso de decisión de la compresión. Al especificar en el prompt de compresión «Dada la consulta de búsqueda: {query}» y «Contexto actual: {context}», se guía al modelo para que genere un resumen específico. El resultado requiere solo 7 iteraciones y 40.157 tokens, con una tasa de compresión global de aproximadamente el 3,0 %. En uno de los casos se comprimieron unos 150 mil caracteres a 2 mil, conservando información clave necesaria para la tarea posterior, como los nombres de los fundadores y los cambios de puesto.
 >
-> **Estrategia cinco: compresión consciente del contexto con citas** —— Añade trazabilidad de la información a la compresión inteligente, de modo que cada hecho incluye una referencia a la URL de su fuente. El volumen aumenta hasta 222.992 tokens y la tasa de compresión alcanza el 4,1 %, pero se proporciona un medio para verificar la información. Esto combina la compresión con pérdida con la indexación sin pérdida—el contenido se comprime semánticamente —con pérdida—, pero la conservación de los enlaces a las fuentes —indexación sin pérdida— permite, en teoría, volver a la información original en cualquier momento.
+> **Estrategia cinco: compresión consciente del contexto con citas** —— Añade trazabilidad a la compresión inteligente, de modo que cada hecho incluye una referencia a la URL de su fuente. El contenido se comprime semánticamente —con pérdida—, pero conservar los enlaces de origen proporciona un índice sin pérdida que, en teoría, permite volver a la información original en cualquier momento.
 >
 > **Estrategia seis: ventanas adaptativas** —— Se basa en una observación fundamental: al principio de la tarea hay suficiente espacio de contexto y no es necesario apresurarse a comprimir; el mecanismo de compresión solo debe activarse cuando se esté cerca del límite de capacidad, a fin de preservar al máximo la integridad de la información original. La implementación concreta incluye tres mecanismos principales:
 >
-> - **Activación por umbral**: se supervisa continuamente el uso del contexto y la compresión solo se activa cuando el número de tokens del prompt supera el 80 % de la ventana —102.400 tokens en una ventana de 128K—
-> - **Compresión por lotes**: al activarse, se comprimen de una sola vez todos los resultados de herramientas que no estén marcados. Por ejemplo, después de detectar aproximadamente en la cuarta iteración que el contexto había superado el umbral de 102.400 tokens —en la medición real, se activó en torno a los 135.600 tokens—, se comprimieron inmediatamente los 10 mensajes de herramientas que aún no se habían comprimido
+> - **Activación por umbral**: supervisa continuamente el uso del contexto y solo activa la compresión cuando el número de tokens del prompt supera el 80 % de la ventana
+> - **Compresión por lotes**: al activarse, comprime de una sola vez todos los resultados de herramientas sin marcar. Por ejemplo, al detectar que el contexto supera el umbral de 102.400 tokens, comprime inmediatamente los 10 mensajes de herramientas aún no comprimidos
 > - **Protección contra repeticiones**: se añade la marca `[COMPRESSED]` para garantizar que el contenido ya comprimido nunca vuelva a procesarse
 >
 > Aunque el uso total de tokens fue relativamente elevado —174.601—, durante las primeras iteraciones se conservó toda la información original, lo que proporcionó la máxima flexibilidad para la recopilación amplia de información en la fase inicial.
@@ -1055,26 +1064,16 @@ El experimento anterior muestra las diferencias de eficacia entre distintas estr
 
 ### Principios de diseño de las estrategias de compresión
 
-Ya hemos analizado los dos motivos de la compresión —controlar la longitud y mejorar la calidad del razonamiento— y el mecanismo interno según el cual «el aprendizaje en contexto es esencialmente recuperación». Sobre esta base, podemos extraer cuatro principios que orientan el diseño de estrategias de compresión concretas. Aquí, la compresión está al servicio de la tarea actual; cuando las trayectorias de múltiples tareas deban organizarse sin conexión para convertirlas en experiencia persistente, entraremos en el problema de la evolución continua tratado en el capítulo 8.
+Ya hemos analizado los tres motivos de la compresión —controlar la longitud, mejorar la calidad del razonamiento y mitigar la ansiedad de contexto— y el mecanismo interno según el cual «el aprendizaje en contexto es esencialmente recuperación». Sobre esta base, podemos extraer cuatro principios que orientan el diseño de estrategias de compresión concretas. Aquí, la compresión está al servicio de la tarea actual; cuando las trayectorias de múltiples tareas deban organizarse sin conexión para convertirlas en experiencia persistente, entraremos en el problema de la evolución continua tratado en el capítulo 9.
 
 - **Distribución no uniforme del valor de la información**: los puntos de decisión clave —como una lista de personas— tienen más valor que las pruebas de apoyo —como los detalles de una noticia—, que a su vez tienen más valor que el ruido redundante —como las barras de navegación, los anuncios del pie de página y otros elementos de una web—
 - **Integridad semántica**: «Sutskever dejó OpenAI en mayo de 2024» no puede comprimirse como «Sutskever se marchó»—la fecha y el nombre de la empresa son datos clave que no pueden perderse
 - **Relevancia para la tarea**: un mismo contenido debe producir resultados de compresión diferentes en dos tareas distintas, como «buscar la lista de fundadores» y «conocer los antecedentes personales»
 - **Comprimir es comprender**: una compresión eficaz exige una capacidad profunda de comprensión semántica—captar la esencia del contexto mediante una expresión más concisa. Además, los resultados de una compresión explícita pueden revisarse y reutilizarse entre sesiones
 
-### Implicaciones para el diseño de la arquitectura de los Agentes
-
-La investigación sobre estrategias de compresión del contexto aborda cuestiones esenciales del diseño de sistemas de Agentes. **Comprimir es comprender**—el propio módulo responsable de la compresión necesita una capacidad de comprensión lingüística próxima a la del modelo principal, lo que da lugar a una arquitectura recursiva en la que «un modelo llama a otro modelo». **La estrategia de compresión está acoplada al tipo de tarea**—las tareas de recuperación de información deben preservar la amplitud; las tareas de análisis, la profundidad; y las tareas creativas, los puntos que desencadenan la inspiración. Los Agentes del futuro deberían ser capaces de seleccionar adaptativamente una estrategia de compresión en función del tipo de tarea.
-
 Aunque la compresión requiere un coste computacional adicional —cada compresión equivale a una llamada adicional al LLM—, el retorno de la inversión es extremadamente elevado en comparación con el ahorro en tokens y la mejora de la tasa de éxito de las tareas—los experimentos muestran que la compresión consciente del contexto redujo el uso de tokens en más de un 75 %.
 
-Lo que más fácilmente se pierde con la compresión no son los detalles en sí, sino **las primeras decisiones arquitectónicas, las razones subyacentes a las restricciones y las rutas que condujeron al fracaso**—los LLM suelen eliminar primero la información que parece poder recuperarse de nuevo. En los sistemas de Agentes para producción, se recomienda definir explícitamente las prioridades de conservación durante la compresión:
-
-1. **Decisiones arquitectónicas y restricciones clave**: no deben resumirse
-2. **Lista de archivos modificados y registros de cambios clave**: deben conservarse íntegramente
-3. **Estado de verificación** (pass/fail): debe conservarse
-4. **TODO sin resolver y notas de reversión**: deben conservarse
-5. **Salidas de herramientas**: pueden eliminarse; solo deben conservarse las conclusiones pass/fail
+Lo que la compresión pierde con mayor facilidad son las primeras decisiones arquitectónicas, las razones de las restricciones y las vías que fracasaron. Por eso, **el Agente debe guardar con frecuencia su progreso en documentos**, en lugar de dispersar toda la información por el historial de ejecución. Del mismo modo que la información importante de una empresa debe documentarse y no quedar en registros de chat, el Agente debe adquirir el hábito de escribir y actualizar documentos. Si el modelo utilizado carece de ese hábito, hay que recordárselo mediante prompts y skills.
 
 ### El aislamiento es preferible a la compresión: aislamiento del contexto de los subagentes
 
